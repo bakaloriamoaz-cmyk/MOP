@@ -1,3 +1,4 @@
+import { DEFAULT_KEYMAP } from "./keymap";
 import { AlertTriangle, Loader2, Play, SkipForward, Upload } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type InputHTMLAttributes } from "react";
 import { attachAudio, resumeAudio, setEq, setPreamp } from "./audio";
@@ -84,12 +85,13 @@ export default function App() {
   const [volume, setVolume] = usePersistentState<number>("volume", 0.8);
   const [muted, setMuted] = usePersistentState<boolean>("muted", false);
   const [playMode, setPlayMode] = usePersistentState<PlayMode>("mode", "sequential");
-  const [panelOpen, setPanelOpen] = usePersistentState<boolean>("panel", true);
+  const [panelOpen, setPanelOpen] = usePersistentState<boolean>("panel", false);
   const [showStatus, setShowStatus] = usePersistentState<boolean>("status", true);
   const [vfx, setVfx] = usePersistentState<VideoFx>("vfx", DEFAULT_VFX);
   const [afx, setAfx] = usePersistentState<AudioFx>("afx", DEFAULT_AFX);
   const [sub, setSub] = usePersistentState<SubStyle>("sub", DEFAULT_SUB);
   const [tab, setTab] = useState<TabId>("playlist");
+  const [keymap, setKeymap] = usePersistentState<Record<string, string>>("keymap", DEFAULT_KEYMAP);
 
   const dir = lang === "ar" ? "rtl" : "ltr";
   const t = useCallback((k: Key) => dictionaries[lang][k], [lang]);
@@ -138,6 +140,7 @@ export default function App() {
   const probing = useRef(false);
   /** no external <script src> ⇒ the whole player is inlined in this HTML file */
   const [standalone] = useState(() => ![...document.scripts].some((s) => s.src));
+  const [isDesktop] = useState(() => !!(window as any).moPlayer);
 
   const current = useMemo(() => playlist.find((i) => i.id === currentId) ?? null, [playlist, currentId]);
   const usesFallback = !!current && fallbackIds.has(current.id);
@@ -547,6 +550,8 @@ export default function App() {
     fullscreen,
     canInstall: !!installEvt,
     standalone,
+    isDesktop,
+    keymap,
   });
 
   const openMainMenu = (rect: DOMRect) =>
@@ -779,69 +784,53 @@ export default function App() {
         e.preventDefault();
         fn();
       };
-      switch (k) {
-        case " ":
-          return handled(() => A.togglePlay());
-        case "ArrowLeft":
-          return handled(() => A.seekBy(-(ctrl ? 30 : e.shiftKey ? 1 : 5)));
-        case "ArrowRight":
-          return handled(() => A.seekBy(ctrl ? 30 : e.shiftKey ? 1 : 5));
-        case "ArrowUp":
-          return handled(() => A.changeVolume(0.05));
-        case "ArrowDown":
-          return handled(() => A.changeVolume(-0.05));
-        case "Enter":
-          return handled(() => A.toggleFullscreen());
-        case "PageUp":
-          return handled(() => A.prev());
-        case "PageDown":
-          return handled(() => A.next());
-        case "Home":
-          return handled(() => A.goTo("start"));
-        case "End":
-          return handled(() => A.goTo("end"));
-        case "[":
-          return handled(() => A.speedStep(-1));
-        case "]":
-          return handled(() => A.speedStep(1));
-        case "\\":
-          return handled(() => A.setSpeed(1));
-        case ",":
-          return handled(() => A.frameStep(-1));
-        case ".":
-          return handled(() => A.frameStep(1));
-        case "F1":
-          return handled(() => A.showHelp());
+      if (["control", "shift", "alt", "meta"].includes(lower)) return;
+      const mods = [];
+      if (ctrl) mods.push("ctrl");
+      if (e.shiftKey) mods.push("shift");
+      if (e.altKey) mods.push("alt");
+      const keyStr = [...mods, lower].join("+");
+      
+      const action = Object.entries(keymap).find(([_, v]) => v === keyStr)?.[0];
+      
+      if (action) {
+        e.preventDefault();
+        switch (action) {
+          case "play": return A.togglePlay();
+          case "stop": return A.stop();
+          case "prev": return A.prev();
+          case "next": return A.next();
+          case "seekBack": return A.seekBy(-(ctrl ? 30 : e.shiftKey ? 1 : 5));
+          case "seekFwd": return A.seekBy(ctrl ? 30 : e.shiftKey ? 1 : 5);
+          case "volUp": return A.changeVolume(0.05);
+          case "volDown": return A.changeVolume(-0.05);
+          case "frameBack": return A.frameStep(-1);
+          case "frameFwd": return A.frameStep(1);
+          case "speedDown": return A.speedStep(-1);
+          case "speedUp": return A.speedStep(1);
+          case "speedReset": return A.setSpeed(1);
+          case "ab": return A.toggleAB();
+          case "full": return A.toggleFullscreen();
+          case "panel": return A.togglePanel();
+          case "pip": return A.togglePip();
+          case "subs": return A.toggleSubs();
+          case "subDelayDown": return A.subDelay(-0.1);
+          case "subDelayUp": return A.subDelay(0.1);
+          case "screenshot": return A.screenshot();
+          case "open": return A.openFiles();
+          case "openUrl": return A.openUrl();
+          case "close": return A.closeFile();
+          case "info": return A.showInfo();
+          case "help": return A.showHelp();
+        }
       }
-      if (/^[0-9]$/.test(k) && !ctrl) return handled(() => A.jump(Number(k)));
-      if (ctrl) {
-        if (lower === "o") return handled(() => A.openFiles());
-        if (lower === "u") return handled(() => A.openUrl());
-        if (lower === "w") return handled(() => A.closeFile());
-        return;
-      }
-      switch (lower) {
-        case "m":
-          return handled(() => A.toggleMute());
-        case "f":
-          return handled(() => A.toggleFullscreen());
-        case "s":
-          return handled(() => A.screenshot());
-        case "l":
-          return handled(() => A.toggleAB());
-        case "v":
-          return handled(() => A.toggleSubs());
-        case "z":
-          return handled(() => A.subDelay(-0.1));
-        case "x":
-          return handled(() => A.subDelay(0.1));
-        case "p":
-          return handled(() => A.togglePanel());
-        case "t":
-          return handled(() => A.togglePip());
-        case "i":
-          return handled(() => A.showInfo());
-      }
+      
+      // Keep hardcoded basic overrides for standard keys
+      if (/^[0-9]$/.test(k) && !ctrl && !e.shiftKey && !e.altKey) return handled(() => A.jump(Number(k)));
+      if (k === "Home") return handled(() => A.goTo("start"));
+      if (k === "End") return handled(() => A.goTo("end"));
+      if (k === "Enter") return handled(() => A.toggleFullscreen());
+      
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === " " && !isTyping(e.target as HTMLElement)) e.preventDefault();
@@ -1059,7 +1048,7 @@ export default function App() {
                 onUrl={() => setDialog("url")}
                 onDemo={() => playUrl(DEMO_URL, "Big Buck Bunny (Blender Foundation).mp4")}
                 onSaveCopy={A.saveApp}
-                canInstall={!!installEvt}
+                canInstall={!isDesktop && !!installEvt}
                 onInstall={A.install}
               />
             )}
@@ -1198,7 +1187,7 @@ export default function App() {
         {dialog === "help" && (
           <HelpDialog
             onClose={() => setDialog(null)}
-            onSaveApp={standalone ? A.saveApp : undefined}
+            keymap={keymap} setKeymap={setKeymap} onSaveApp={(!isDesktop && standalone) ? A.saveApp : undefined}
           />
         )}
 

@@ -1,9 +1,12 @@
+import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DownloadPanel } from "./DownloadPanel";
 import { useT, type Key } from "../i18n";
 import type { PlaylistItem } from "../types";
 import { fmtSize, fmtTime } from "../utils";
-import { Kbd, Modal } from "./ui";
+import { formatKey, ACTION_LABELS, DEFAULT_KEYMAP } from "../keymap";
+import { Modal } from "./ui";
+import { cn } from "../utils/cn";
 
 export function UrlDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (url: string) => void }) {
   const { t, dir } = useT();
@@ -86,38 +89,48 @@ export function InfoDialog({ item, duration, width, height, onClose }: InfoProps
   );
 }
 
-const SHORTCUTS: [string, Key][] = [
-  ["Space", "sc_play"],
-  ["← / →", "sc_seek"],
-  ["Shift / Ctrl + ← →", "sc_seek_mod"],
-  ["↑ / ↓", "sc_volume"],
-  ["M", "sc_mute"],
-  ["F / Enter", "sc_full"],
-  ["[  ]  \\", "sc_speed"],
-  [",  .", "sc_frame"],
-  ["PgUp / PgDn", "sc_prevnext"],
-  ["S", "sc_shot"],
-  ["L", "sc_ab"],
-  ["V", "sc_subs"],
-  ["Z / X", "sc_subdelay"],
-  ["P", "sc_panel"],
-  ["T", "sc_pip"],
-  ["0 – 9", "sc_jump"],
-  ["Ctrl+O", "sc_open"],
-  ["Ctrl+U", "sc_openurl"],
-  ["Ctrl+W", "sc_close"],
-  ["I", "sc_info"],
-];
 
-export function HelpDialog({ onClose, onSaveApp }: { onClose: () => void; onSaveApp?: () => void }) {
+
+export function HelpDialog({ onClose, keymap, setKeymap, onSaveApp }: { onClose: () => void; keymap: Record<string, string>; setKeymap: (k: Record<string, string>) => void; onSaveApp?: () => void }) {
   const { t, dir } = useT();
+  const [listen, setListen] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!listen) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault(); e.stopPropagation();
+      let k = e.key.toLowerCase();
+      if (["control", "shift", "alt", "meta"].includes(k)) return;
+      const mods = [];
+      if (e.ctrlKey) mods.push("ctrl");
+      if (e.shiftKey) mods.push("shift");
+      if (e.altKey) mods.push("alt");
+      const finalKey = [...mods, k].join("+");
+      setKeymap({ ...keymap, [listen]: finalKey });
+      setListen(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [listen, keymap, setKeymap]);
+
   return (
     <Modal title={t("help_title")} onClose={onClose} width="max-w-xl">
+      <div className="mb-3 flex justify-end">
+        <button type="button" onClick={() => setKeymap(DEFAULT_KEYMAP)} className="flex items-center gap-1.5 rounded bg-white/10 px-2 py-1 text-xs text-slate-300 hover:bg-white/20">
+          <RotateCcw size={13} /> {t("reset")}
+        </button>
+      </div>
       <ul className="grid max-h-[38vh] grid-cols-1 gap-x-8 gap-y-2 overflow-y-auto pe-1 sm:grid-cols-2">
-        {SHORTCUTS.map(([keys, desc]) => (
-          <li key={desc} className="flex items-center justify-between gap-3 text-[13px]">
-            <span className="text-slate-300">{t(desc)}</span>
-            <Kbd>{keys}</Kbd>
+        {Object.entries(ACTION_LABELS).map(([actionId, descKey]) => (
+          <li key={actionId} className="flex items-center justify-between gap-3 text-[13px]">
+            <span className="text-slate-300">{t(descKey as Key)}</span>
+            <button 
+              type="button" 
+              onClick={() => setListen(actionId)}
+              className={cn("rounded border px-2 py-0.5 font-mono text-[11px]", listen === actionId ? "border-accent bg-accent/20 text-accent outline-none ring-2 ring-accent/50" : "border-white/15 bg-white/5 text-slate-300 hover:border-white/30")}
+            >
+              {listen === actionId ? "..." : (keymap[actionId] ? formatKey(keymap[actionId]) : "—")}
+            </button>
           </li>
         ))}
       </ul>

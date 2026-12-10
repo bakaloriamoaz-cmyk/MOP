@@ -10,10 +10,11 @@ interface Props {
   onDemo: () => void;
   onSaveCopy: () => void;
   canInstall: boolean;
+  isDesktop?: boolean;
   onInstall: () => void;
 }
 
-export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, onSaveCopy, canInstall, onInstall }: Props) {
+export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, onSaveCopy, canInstall, onInstall, isDesktop }: Props) {
   const { t, dir } = useT();
   return (
     <div
@@ -106,7 +107,7 @@ export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, onSaveCopy, canIns
       </div>
 
       <div className="w-full max-w-xl shrink-0">
-        <DownloadPanel variant="strip" onSaveCopy={onSaveCopy} />
+        {!isDesktop && <DownloadPanel variant="strip" onSaveCopy={onSaveCopy} />}
       </div>
     </div>
   );
