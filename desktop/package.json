@@ -1,0 +1,37 @@
+{
+  "name": "naseem-player-desktop",
+  "productName": "MO-PLAYER",
+  "version": "1.0.0",
+  "description": "MO-PLAYER — light, smooth media player (مو بلير)",
+  "author": "MO-PLAYER",
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "node prepare.mjs && electron .",
+    "dist": "node prepare.mjs && electron-builder --win nsis portable",
+    "dist:portable": "node prepare.mjs && electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.naseem.player",
+    "productName": "MO-PLAYER",
+    "copyright": "MO-PLAYER",
+    "directories": { "output": "release", "buildResources": "resources" },
+    "files": ["main.cjs", "dist/**/*", "resources/**/*"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
+      "icon": "resources/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "MO-PLAYER"
+    },
+    "portable": { "artifactName": "MO-PLAYER-Portable.exe" }
+  }
+}
