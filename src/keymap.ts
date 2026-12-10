@@ -1,30 +1,30 @@
 export const DEFAULT_KEYMAP: Record<string, string> = {
-  play: " ",
-  stop: "",
-  prev: "pageup",
-  next: "pagedown",
-  seekBack: "arrowleft",
-  seekFwd: "arrowright",
-  frameBack: ",",
-  frameFwd: ".",
-  volUp: "arrowup",
-  volDown: "arrowdown",
-  mute: "m",
-  speedDown: "[",
-  speedUp: "]",
-  speedReset: "\\",
-  ab: "l",
-  full: "f",
-  panel: "p",
-  pip: "t",
-  subs: "v",
-  subDelayDown: "z",
-  subDelayUp: "x",
-  screenshot: "s",
-  open: "ctrl+o",
-  openUrl: "ctrl+u",
-  close: "ctrl+w",
-  info: "i"
+  play: "Space",
+  stop: "KeyS",
+  prev: "PageUp",
+  next: "PageDown",
+  seekBack: "ArrowLeft",
+  seekFwd: "ArrowRight",
+  frameBack: "Comma",
+  frameFwd: "Period",
+  volUp: "ArrowUp",
+  volDown: "ArrowDown",
+  mute: "KeyM",
+  speedDown: "BracketLeft",
+  speedUp: "BracketRight",
+  speedReset: "Backslash",
+  ab: "KeyL",
+  full: "KeyF",
+  panel: "KeyP",
+  pip: "KeyT",
+  subs: "KeyV",
+  subDelayDown: "KeyZ",
+  subDelayUp: "KeyX",
+  screenshot: "KeyC",
+  open: "ctrl+KeyO",
+  openUrl: "ctrl+KeyU",
+  close: "ctrl+KeyW",
+  info: "KeyI"
 };
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -37,7 +37,22 @@ export const ACTION_LABELS: Record<string, string> = {
   screenshot: "screenshot", open: "open_file", openUrl: "open_url", close: "close_file", info: "properties"
 };
 
-export function formatKey(k: string) {
-  if (k === " ") return "Space";
-  return k.split("+").map(p => p.charAt(0).toUpperCase() + p.slice(1)).join("+");
+export function formatKey(code: string) {
+  if (code === "Space") return "Space";
+  let s = code.replace("Key", "").replace("Arrow", "").replace("Digit", "");
+  if (s === "BracketLeft") return "[";
+  if (s === "BracketRight") return "]";
+  if (s === "Backslash") return "\\";
+  if (s === "Comma") return ",";
+  if (s === "Period") return ".";
+  return s;
+}
+
+/** Translates modifiers + code to our internal key string */
+export function getEventKeyString(e: KeyboardEvent): string {
+  const mods = [];
+  if (e.ctrlKey || e.metaKey) mods.push("ctrl");
+  if (e.shiftKey) mods.push("shift");
+  if (e.altKey) mods.push("alt");
+  return [...mods, e.code].join("+");
 }

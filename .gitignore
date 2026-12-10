@@ -5,3 +5,6 @@ dist/
 shots/
 /tmp/
 public/*.zip
+desktop/release/
+desktop/win-unpacked/
+Executable/*.exe

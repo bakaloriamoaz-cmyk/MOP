@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell } = require("electron");
+const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -36,13 +36,20 @@ function createWindow(filesToOpen) {
 
   if (filesToOpen.length) {
     const q = filesToOpen.map(f => "f=" + encodeURIComponent(fileURL(f))).join("&");
-    mainWindow.loadURL("file:///" + INDEX.replace(/\\/g, "/") + "?" + q);
+    mainWindow.loadURL(`file://${INDEX}?${q}`);
   } else {
     mainWindow.loadFile(INDEX);
   }
 
   mainWindow.on("closed", () => { mainWindow = null; });
 }
+
+ipcMain.on("minimize", () => { if (mainWindow) mainWindow.minimize(); });
+ipcMain.on("set-always-on-top", (event, val) => {
+  if (mainWindow) {
+    mainWindow.setAlwaysOnTop(val, 'screen-saver');
+  }
+});
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) { app.quit(); } else {

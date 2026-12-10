@@ -4,7 +4,7 @@ import { DownloadPanel } from "./DownloadPanel";
 import { useT, type Key } from "../i18n";
 import type { PlaylistItem } from "../types";
 import { fmtSize, fmtTime } from "../utils";
-import { formatKey, ACTION_LABELS, DEFAULT_KEYMAP } from "../keymap";
+import { formatKey, ACTION_LABELS, DEFAULT_KEYMAP, getEventKeyString } from "../keymap";
 import { Modal } from "./ui";
 import { cn } from "../utils/cn";
 
@@ -99,13 +99,8 @@ export function HelpDialog({ onClose, keymap, setKeymap, onSaveApp }: { onClose:
     if (!listen) return;
     const onKey = (e: KeyboardEvent) => {
       e.preventDefault(); e.stopPropagation();
-      let k = e.key.toLowerCase();
-      if (["control", "shift", "alt", "meta"].includes(k)) return;
-      const mods = [];
-      if (e.ctrlKey) mods.push("ctrl");
-      if (e.shiftKey) mods.push("shift");
-      if (e.altKey) mods.push("alt");
-      const finalKey = [...mods, k].join("+");
+      const finalKey = getEventKeyString(e);
+      if (finalKey === "ControlLeft" || finalKey === "ShiftLeft" || finalKey === "AltLeft") return;
       setKeymap({ ...keymap, [listen]: finalKey });
       setListen(null);
     };

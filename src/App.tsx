@@ -1,4 +1,4 @@
-import { DEFAULT_KEYMAP } from "./keymap";
+import { DEFAULT_KEYMAP, getEventKeyString } from "./keymap";
 import { AlertTriangle, Loader2, Play, SkipForward, Upload } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type InputHTMLAttributes } from "react";
 import { attachAudio, resumeAudio, setEq, setPreamp } from "./audio";
@@ -478,6 +478,7 @@ export default function App() {
     togglePanel: () => setPanelOpen((p) => !p),
     toggleStatus: () => setShowStatus((p) => !p),
     togglePip: async () => {
+      const mo = (window as any).moPlayer;
       const v = vref.current;
       if (!v || !document.pictureInPictureEnabled || current?.kind === "audio") {
         showOsd(t("osd_pip_na"));
@@ -486,6 +487,7 @@ export default function App() {
       try {
         if (document.pictureInPictureElement) await document.exitPictureInPicture();
         else await v.requestPictureInPicture();
+        if (mo?.minimize) mo.minimize();
       } catch {
         showOsd(t("osd_pip_na"));
       }
@@ -755,7 +757,11 @@ export default function App() {
 
   useEffect(() => {
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = current ? (playing ? "playing" : "paused") : "none";
-  }, [playing, current]);
+    const mo = (window as any).moPlayer;
+    if (mo?.setAlwaysOnTop) {
+      mo.setAlwaysOnTop(playing || fullscreen);
+    }
+  }, [playing, current, fullscreen]);
 
   // keyboard shortcuts
   useEffect(() => {
@@ -785,11 +791,7 @@ export default function App() {
         fn();
       };
       if (["control", "shift", "alt", "meta"].includes(lower)) return;
-      const mods = [];
-      if (ctrl) mods.push("ctrl");
-      if (e.shiftKey) mods.push("shift");
-      if (e.altKey) mods.push("alt");
-      const keyStr = [...mods, lower].join("+");
+      const keyStr = getEventKeyString(e);
       
       const action = Object.entries(keymap).find(([_, v]) => v === keyStr)?.[0];
       
