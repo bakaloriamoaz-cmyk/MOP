@@ -14,7 +14,7 @@
 
 | النسخة | الحجم | الوصف |
 |--------|-------|-------|
-| [**MO-PLAYER.exe**](https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest/download/MO-PLAYER.exe) | ~76 MB | نسخة ويندوز محمولة — نقر مزدوج وتشتغل فورًا |
+| [**MO-PLAYER.exe**](https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest/download/MO-PLAYER.exe) | ~82 MB | نسخة ويندوز محمولة — نقر مزدوج وتشتغل فورًا |
 
 ### كيف تشغّله؟
 1. حمّل الملف من الرابط أعلاه
