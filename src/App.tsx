@@ -15,6 +15,7 @@ import { TitleBar } from "./components/TitleBar";
 import { dictionaries, I18nContext, type Key } from "./i18n";
 import { buildContextMenu, buildMenu, buildSpeedMenu, type Actions, type MenuState } from "./menu";
 import {
+  ACCENTS,
   DEFAULT_AFX,
   DEFAULT_SUB,
   DEFAULT_VFX,
@@ -80,11 +81,11 @@ interface PopupState {
 
 export default function App() {
   /* ------------------------------ settings ------------------------------ */
-  const [lang, setLang] = usePersistentState<Lang>("lang", "ar");
-  const [accent, setAccent] = usePersistentState<Accent>("accent", "blue");
+  const [lang, setLang] = usePersistentState<Lang>("lang", "ar", (v) => v === "ar" || v === "en");
+  const [accent, setAccent] = usePersistentState<Accent>("accent", "blue", (v) => typeof v === "string" && ACCENTS.some((a) => a.id === v));
   const [volume, setVolume] = usePersistentState<number>("volume", 0.8);
   const [muted, setMuted] = usePersistentState<boolean>("muted", false);
-  const [playMode, setPlayMode] = usePersistentState<PlayMode>("mode", "sequential");
+  const [playMode, setPlayMode] = usePersistentState<PlayMode>("mode", "sequential", (v) => v === "sequential" || v === "all" || v === "one" || v === "shuffle");
   const [panelOpen, setPanelOpen] = usePersistentState<boolean>("panel", false);
   const [showStatus, setShowStatus] = usePersistentState<boolean>("status", true);
   const [vfx, setVfx] = usePersistentState<VideoFx>("vfx", DEFAULT_VFX);
@@ -92,6 +93,9 @@ export default function App() {
   const [sub, setSub] = usePersistentState<SubStyle>("sub", DEFAULT_SUB);
   const [tab, setTab] = useState<TabId>("playlist");
   const [keymap, setKeymap] = usePersistentState<Record<string, string>>("keymap", DEFAULT_KEYMAP);
+  // Always-fresh keymap for the key handler (the effect below must not re-register on every remap)
+  const keymapRef = useRef(keymap);
+  keymapRef.current = keymap;
 
   const dir = lang === "ar" ? "rtl" : "ltr";
   const t = useCallback((k: Key) => dictionaries[lang][k], [lang]);
@@ -330,6 +334,9 @@ export default function App() {
         const root = clone.querySelector("#root");
         if (root) root.innerHTML = "";
         clone.querySelectorAll("[data-accent]").forEach((n) => n.removeAttribute("data-accent"));
+        // The saved copy must work standalone: drop remote font/manifest links
+        // (the logo is inlined as a data URI by the bundler).
+        clone.querySelectorAll('link[href^="http"], link[rel="manifest"], link[rel="preconnect"], link[rel="stylesheet"]').forEach((n) => n.remove());
         const html = "<!doctype html>\n" + clone.outerHTML;
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
@@ -677,6 +684,7 @@ export default function App() {
   useEffect(() => {
     document.title = current ? `${stripExt(current.name)} — ${t("app_name")}` : `${t("app_name")} — MO-PLAYER`;
     document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
   }, [current, lang, t]);
 
   // install prompt
@@ -724,7 +732,6 @@ export default function App() {
       mo.onOpenFiles((urls) => {
         urls.forEach((u) => {
           const name = decodeURIComponent(u.split("/").pop()?.split("?")[0] || "media");
-          latest.current.openFiles();
           playUrl(u, name);
         });
       });
@@ -767,11 +774,9 @@ export default function App() {
   useEffect(() => {
     const isTyping = (el: HTMLElement) => {
       const tag = el.tagName;
-      if (tag === "TEXTAREA" || tag === "SELECT") return true;
-      if (tag === "INPUT") {
-        const type = (el as HTMLInputElement).type;
-        return type !== "range" && type !== "checkbox";
-      }
+      // Any focused form control owns the keyboard (including range sliders, so
+      // arrow keys adjust the slider instead of seeking the video).
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
       return false;
     };
     const onKey = (e: KeyboardEvent) => {
@@ -793,7 +798,7 @@ export default function App() {
       if (["control", "shift", "alt", "meta"].includes(lower)) return;
       const keyStr = getEventKeyString(e);
       
-      const action = Object.entries(keymap).find(([_, v]) => v === keyStr)?.[0];
+      const action = Object.entries(keymapRef.current).find(([_, v]) => v === keyStr)?.[0];
       
       if (action) {
         e.preventDefault();
@@ -1024,7 +1029,7 @@ export default function App() {
                     src={current.url}
                     autoPlay
                     playsInline
-                    crossOrigin={current.source === "url" && !usesFallback ? "anonymous" : undefined}
+                    crossOrigin={current.source === "url" && current.url.startsWith("http") && !usesFallback ? "anonymous" : undefined}
                     className={cn("h-full w-full bg-black", current.kind === "audio" && "hidden")}
                     style={videoStyle}
                     onPlay={() => {

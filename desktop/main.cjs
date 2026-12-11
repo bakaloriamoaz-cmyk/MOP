@@ -1,8 +1,15 @@
+// MO-PLAYER desktop shell (Windows / macOS / Linux).
+//
+//   cd desktop
+//   npm install
+//   npm start            # run from source (needs ../dist)
+//   npm run dist         # build installer + portable into desktop/release
 const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
+const { pathToFileURL } = require("url");
 
-let mainWindow;
+let mainWindow = null;
 const INDEX = path.join(__dirname, "dist", "index.html");
 
 const MEDIA_EXT = new Set([
@@ -11,9 +18,23 @@ const MEDIA_EXT = new Set([
   ".aac",".opus",".wma",".weba"
 ]);
 
+// Without an explicit AppUserModelID Windows groups the taskbar button under
+// the executable's description (which shows up as "Electron" for renamed builds).
+if (process.platform === "win32") app.setAppUserModelId("app.moplayer");
+
 function isMedia(p) { return MEDIA_EXT.has(path.extname(p).toLowerCase()); }
-function getFileArgs(argv) { return argv.filter(a => !a.startsWith("-") && fs.existsSync(a) && isMedia(a)); }
-function fileURL(p) { return "file:///" + p.replace(/\\/g, "/").replace(/#/g, "%23"); }
+
+/** File paths passed on the command line ("Open with…", second instance). */
+function getFileArgs(argv) {
+  return argv.slice(1).filter((a) => !a.startsWith("-") && fs.existsSync(a) && isMedia(a));
+}
+
+function pageUrl(files) {
+  const base = pathToFileURL(INDEX).href;
+  if (!files.length) return base;
+  const q = files.map((f) => "f=" + encodeURIComponent(pathToFileURL(f).href)).join("&");
+  return base + "?" + q;
+}
 
 function createWindow(filesToOpen) {
   mainWindow = new BrowserWindow({
@@ -24,7 +45,6 @@ function createWindow(filesToOpen) {
     titleBarOverlay: { color: "#0d0f14", symbolColor: "#00d2ff", height: 40 },
     webPreferences: {
       contextIsolation: true,
-      webSecurity: false,
       autoplayPolicy: "no-user-gesture-required",
       preload: path.join(__dirname, "preload.cjs")
     }
@@ -34,34 +54,36 @@ function createWindow(filesToOpen) {
   mainWindow.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   mainWindow.once("ready-to-show", () => mainWindow.show());
 
-  if (filesToOpen.length) {
-    const q = filesToOpen.map(f => "f=" + encodeURIComponent(fileURL(f))).join("&");
-    mainWindow.loadURL(`file://${INDEX}?${q}`);
-  } else {
-    mainWindow.loadFile(INDEX);
-  }
+  if (filesToOpen.length) mainWindow.loadURL(pageUrl(filesToOpen));
+  else mainWindow.loadFile(INDEX);
 
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
 ipcMain.on("minimize", () => { if (mainWindow) mainWindow.minimize(); });
 ipcMain.on("set-always-on-top", (event, val) => {
-  if (mainWindow) {
-    mainWindow.setAlwaysOnTop(val, 'screen-saver');
-  }
+  if (mainWindow) mainWindow.setAlwaysOnTop(val, "screen-saver");
 });
 
 const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) { app.quit(); } else {
+if (!gotLock) {
+  app.quit();
+} else {
   app.on("second-instance", (_e, argv) => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-      const files = getFileArgs(argv);
-      if (files.length) mainWindow.webContents.send("open-files", files.map(fileURL));
-    }
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+    const files = getFileArgs(argv);
+    if (files.length) mainWindow.webContents.send("open-files", files.map((f) => pathToFileURL(f).href));
   });
   app.whenReady().then(() => createWindow(getFileArgs(process.argv)));
 }
+
+// macOS: re-open a window when the dock icon is clicked and no window exists.
+app.on("activate", () => {
+  if (process.platform === "darwin" && BrowserWindow.getAllWindows().length === 0) {
+    createWindow(getFileArgs(process.argv));
+  }
+});
 
 app.on("window-all-closed", () => app.quit());

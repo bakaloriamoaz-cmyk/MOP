@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { cn } from "../utils/cn";
 
-const EXE_ZIP = "./MO-PLAYER-Windows-x64.zip";
-// Web zip generated on-fly via save button
+const EXE_URL = "https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest/download/MO-PLAYER.exe";
+// The browser build is the page itself: a single self-contained HTML file.
 const WEB_ZIP = "";
 
 type Avail = "checking" | "ok" | "missing";
+const isRemote = (u: string) => /^https?:\/\//i.test(u);
 
 function useAvailability(urls: string[]) {
   const key = urls.join("|");
@@ -15,8 +16,13 @@ function useAvailability(urls: string[]) {
   const seq = useRef(0);
   useEffect(() => {
     const id = ++seq.current;
-    setState(() => Object.fromEntries(urls.map((u) => [u, "checking" as Avail])));
+    // Cross-origin HEAD checks are unreliable (CORS): assume release assets exist
+    // and only probe files that live next to the app.
+    setState(() =>
+      Object.fromEntries(urls.map((u) => [u, isRemote(u) || u === "" ? ("ok" as Avail) : ("checking" as Avail)])),
+    );
     urls.forEach((u) => {
+      if (isRemote(u) || !u) return;
       fetch(u, { method: "HEAD" })
         .then((r) => {
           if (id !== seq.current) return;
@@ -42,12 +48,12 @@ interface Props {
 
 export function DownloadPanel({ variant = "card", onSaveCopy }: Props) {
   const { t, dir } = useT();
-  const avail = useAvailability([EXE_ZIP, WEB_ZIP]);
+  const avail = useAvailability([EXE_URL, WEB_ZIP]);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const strip = variant === "strip";
 
-  const exe = avail[EXE_ZIP] ?? "checking";
+  const exe = avail[EXE_URL] ?? "checking";
   const web = avail[WEB_ZIP] ?? "checking";
 
   const download = (url: string, id: string) => {
@@ -56,68 +62,11 @@ export function DownloadPanel({ variant = "card", onSaveCopy }: Props) {
     const a = document.createElement("a");
     a.href = url;
     a.download = "";
+    if (isRemote(url)) a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
     a.remove();
     window.setTimeout(() => setBusy(null), 2500);
-  };
-
-  const Row = ({
-    id,
-    state,
-    icon: Icon,
-    title,
-    desc,
-    button,
-    onClick,
-    primary,
-  }: {
-    id: string;
-    state: Avail;
-    icon: typeof Download;
-    title: string;
-    desc: string;
-    button: string;
-    onClick: () => void;
-    primary?: boolean;
-  }) => {
-    const ready = state === "ok";
-    const loading = state === "checking" || busy === id;
-    return (
-      <div
-        className={cn(
-          "flex items-center gap-3 rounded-xl border p-3",
-          primary ? "border-accent/40 bg-accent/[0.07]" : "border-white/[0.08] bg-white/[0.03]",
-        )}
-      >
-        <span
-          className={cn(
-            "grid h-9 w-9 shrink-0 place-items-center rounded-lg",
-            primary ? "bg-accent/20 text-accent" : "bg-white/[0.06] text-slate-400",
-          )}
-        >
-          <Icon size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-medium text-white">{title}</div>
-          <div className="line-clamp-2 text-[11px] leading-snug text-slate-500">
-            {state === "missing" ? t("dl_unavailable") : desc}
-          </div>
-        </div>
-        <button
-          type="button"
-          disabled={!ready || loading}
-          onClick={onClick}
-          className={cn(
-            "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition active:scale-95 disabled:opacity-45",
-            primary ? "bg-accent text-white hover:brightness-110" : "bg-white/10 text-slate-100 hover:bg-white/20",
-          )}
-        >
-          {loading ? <Loader2 size={14} className="anim-spin" /> : <Download size={14} />}
-          {loading ? t("dl_busy") : button}
-        </button>
-      </div>
-    );
   };
 
   return (
@@ -126,12 +75,13 @@ export function DownloadPanel({ variant = "card", onSaveCopy }: Props) {
       <Row
         id="exe"
         state={exe}
+        busy={busy}
         icon={PackageOpen}
         title={t("dl_exe")}
         desc={t("dl_exe_desc")}
         button={t("dl_exe_btn")}
         primary
-        onClick={() => download(EXE_ZIP, "exe")}
+        onClick={() => download(EXE_URL, "exe")}
       />
 
       <div className="flex flex-col gap-2.5">
@@ -139,6 +89,7 @@ export function DownloadPanel({ variant = "card", onSaveCopy }: Props) {
           <Row
             id="web"
             state={web}
+            busy={busy}
             icon={FileCode2}
             title={t("dl_web")}
             desc={t("dl_web_desc")}
@@ -183,6 +134,67 @@ export function DownloadPanel({ variant = "card", onSaveCopy }: Props) {
       {exe === "ok" && (
         <p className="px-1 text-[11px] leading-relaxed text-slate-500">{t("dl_screen")}</p>
       )}
+    </div>
+  );
+}
+
+function Row({
+  id,
+  state,
+  busy,
+  icon: Icon,
+  title,
+  desc,
+  button,
+  onClick,
+  primary,
+}: {
+  id: string;
+  state: Avail;
+  busy?: string | null;
+  icon: typeof Download;
+  title: string;
+  desc: string;
+  button: string;
+  onClick: () => void;
+  primary?: boolean;
+}) {
+  const { t } = useT();
+  const ready = state === "ok";
+  const loading = state === "checking" || busy === id;
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-xl border p-3",
+        primary ? "border-accent/40 bg-accent/[0.07]" : "border-white/[0.08] bg-white/[0.03]",
+      )}
+    >
+      <span
+        className={cn(
+          "grid h-9 w-9 shrink-0 place-items-center rounded-lg",
+          primary ? "bg-accent/20 text-accent" : "bg-white/[0.06] text-slate-400",
+        )}
+      >
+        <Icon size={18} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[13px] font-medium text-white">{title}</div>
+        <div className="line-clamp-2 text-[11px] leading-snug text-slate-500">
+          {state === "missing" ? t("dl_unavailable") : desc}
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={!ready || loading}
+        onClick={onClick}
+        className={cn(
+          "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition active:scale-95 disabled:opacity-45",
+          primary ? "bg-accent text-white hover:brightness-110" : "bg-white/10 text-slate-100 hover:bg-white/20",
+        )}
+      >
+        {loading ? <Loader2 size={14} className="anim-spin" /> : <Download size={14} />}
+        {loading ? t("dl_busy") : button}
+      </button>
     </div>
   );
 }

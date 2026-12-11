@@ -81,9 +81,12 @@ function parseSrtVtt(text: string): SubCue[] {
     const lines = block.split("\n");
     const idx = lines.findIndex((l) => l.includes("-->"));
     if (idx < 0) continue;
-    const [a, b] = lines[idx].split("-->");
+    const sep = lines[idx].indexOf("-->");
+    const a = lines[idx].slice(0, sep);
+    // Guard the end timestamp: one malformed line must not throw away the whole file.
+    const b = (lines[idx].slice(sep + 3).trim().split(/\s+/)[0]) ?? "";
     const start = parseTimestamp(a);
-    const end = parseTimestamp(b.trim().split(/\s+/)[0]);
+    const end = parseTimestamp(b);
     const body = cleanText(lines.slice(idx + 1).join("\n"));
     if (!isNaN(start) && !isNaN(end) && body) cues.push({ start, end, text: body });
   }
@@ -156,14 +159,22 @@ export function activeCueText(cues: SubCue[], t: number): string {
 /*  Persistent state                                                  */
 /* ------------------------------------------------------------------ */
 
-export function usePersistentState<T>(key: string, initial: T) {
+export function usePersistentState<T>(key: string, initial: T, isValid?: (v: unknown) => boolean) {
   const full = "naseem." + key;
   const [value, setValue] = useState<T>(() => {
     try {
       const raw = localStorage.getItem(full);
       if (raw === null) return initial;
       const parsed = JSON.parse(raw);
-      if (initial && typeof initial === "object" && !Array.isArray(initial)) {
+      // A corrupt/unsupported stored value must never crash rendering.
+      if (isValid && !isValid(parsed)) return initial;
+      const typeOk =
+        typeof initial === "string" ? typeof parsed === "string" :
+        typeof initial === "number" ? typeof parsed === "number" :
+        typeof initial === "boolean" ? typeof parsed === "boolean" : true;
+      if (!typeOk) return initial;
+      if (initial !== null && typeof initial === "object" && !Array.isArray(initial)) {
+        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return initial;
         return { ...(initial as object), ...(parsed as object) } as T;
       }
       return parsed as T;

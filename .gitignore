@@ -4,7 +4,6 @@ dist/
 .DS_Store
 shots/
 /tmp/
-public/*.zip
 desktop/release/
 desktop/win-unpacked/
 Executable/*.exe

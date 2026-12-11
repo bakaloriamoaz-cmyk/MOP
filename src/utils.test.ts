@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { formatKey, getEventKeyString } from "./keymap";
+import { activeCueText, clamp, fmtSize, fmtTime, naturalSort, parseSubtitles } from "./utils";
+
+describe("fmtTime", () => {
+  it("formats mm:ss and hh:mm:ss", () => {
+    expect(fmtTime(0)).toBe("00:00");
+    expect(fmtTime(65)).toBe("01:05");
+    expect(fmtTime(3600)).toBe("1:00:00");
+    expect(fmtTime(3661, true)).toBe("1:01:01");
+  });
+
+  it("clamps invalid values", () => {
+    expect(fmtTime(NaN)).toBe("00:00");
+    expect(fmtTime(-5)).toBe("00:00");
+  });
+});
+
+describe("fmtSize", () => {
+  it("scales units", () => {
+    expect(fmtSize(0)).toBe("0 B");
+    expect(fmtSize(512)).toBe("512 B");
+    expect(fmtSize(1024)).toBe("1.0 KB");
+    expect(fmtSize(1536 * 1024)).toBe("1.5 MB");
+  });
+
+  it("handles undefined", () => {
+    expect(fmtSize(undefined)).toBe("—");
+  });
+});
+
+describe("clamp / naturalSort", () => {
+  it("clamps", () => {
+    expect(clamp(5, 0, 1)).toBe(1);
+    expect(clamp(-5, 0, 1)).toBe(0);
+  });
+
+  it("sorts naturally", () => {
+    expect(["file10", "file2", "file1"].sort(naturalSort)).toEqual(["file1", "file2", "file10"]);
+  });
+});
+
+describe("parseSubtitles", () => {
+  it("parses SRT", () => {
+    const srt = "1\n00:00:01,000 --> 00:00:03,000\nمرحبا\n\n2\n00:00:04,000 --> 00:00:06,000\nعالم\n";
+    const cues = parseSubtitles(srt, "srt");
+    expect(cues).toHaveLength(2);
+    expect(cues[0]).toEqual({ start: 1, end: 3, text: "مرحبا" });
+  });
+
+  it("parses VTT with header", () => {
+    const vtt = "WEBVTT\n\n00:00.500 --> 00:02.000\nأهلاً\n";
+    expect(parseSubtitles(vtt, "vtt")[0]).toEqual({ start: 0.5, end: 2, text: "أهلاً" });
+  });
+
+  it("parses ASS with a Format line", () => {
+    const ass = [
+      "[Script Info]",
+      "",
+      "[V4+ Styles]",
+      "Format: Name, Fontname",
+      "",
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      "Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,مرحبا",
+      "",
+    ].join("\n");
+    const cues = parseSubtitles(ass, "ass");
+    expect(cues).toHaveLength(1);
+    expect(cues[0].start).toBe(1);
+    expect(cues[0].end).toBe(3);
+    expect(cues[0].text).toBe("مرحبا");
+  });
+
+  it("skips a malformed cue instead of dropping the whole file", () => {
+    const bad = "1\n00:00:01,000 -->\nتالف\n\n2\n00:00:02,000 --> 00:00:03,000\nسليم\n";
+    const cues = parseSubtitles(bad, "srt");
+    expect(cues).toHaveLength(1);
+    expect(cues[0].text).toBe("سليم");
+  });
+});
+
+describe("activeCueText", () => {
+  const cues = [
+    { start: 0, end: 2, text: "أ" },
+    { start: 2, end: 4, text: "ب" },
+  ];
+
+  it("returns the cue active at t", () => {
+    expect(activeCueText(cues, 1)).toBe("أ");
+    expect(activeCueText(cues, 2)).toBe("ب");
+  });
+
+  it("returns empty outside the cues", () => {
+    expect(activeCueText(cues, 5)).toBe("");
+    expect(activeCueText([], 1)).toBe("");
+  });
+});
+
+describe("keymap", () => {
+  it("formats keys for display", () => {
+    expect(formatKey("Space")).toBe("Space");
+    expect(formatKey("ArrowLeft")).toBe("Left");
+    expect(formatKey("ctrl+KeyO")).toBe("ctrl+O");
+  });
+
+  it("builds the internal key string", () => {
+    const ev = { code: "KeyO", ctrlKey: true, shiftKey: false, altKey: false, metaKey: false } as KeyboardEvent;
+    expect(getEventKeyString(ev)).toBe("ctrl+KeyO");
+  });
+});

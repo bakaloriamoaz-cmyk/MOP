@@ -1,11 +1,11 @@
 <div align="center">
-  <img src="public/logo.png" width="200" alt="MO-PLAYER Logo">
+  <img src="src/assets/logo.png" width="200" alt="MO-PLAYER Logo">
   
   # MO-PLAYER 🐺🇵🇸
   
   **مشغّل وسائط كامل لويندوز — خفيف وسلس بواجهة عصرية**
   
-  [![Download](https://img.shields.io/badge/⬇_Download-MO--PLAYER.exe-00d2ff?style=for-the-badge&logo=windows)](https://github.com/bakaloriamoaz-cmyk/MOP/raw/main/public/MO-PLAYER-Windows-x64.zip)
+  [![Download](https://img.shields.io/badge/⬇_Download-MO--PLAYER.exe-00d2ff?style=for-the-badge&logo=windows)](https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest/download/MO-PLAYER.exe)
 </div>
 
 ---
@@ -14,13 +14,15 @@
 
 | النسخة | الحجم | الوصف |
 |--------|-------|-------|
-| [**MO-PLAYER-Windows-x64.zip**](https://github.com/bakaloriamoaz-cmyk/MOP/raw/main/public/MO-PLAYER-Windows-x64.zip) | 102 MB | نسخة ويندوز كاملة — فكّ الضغط وشغّل |
+| [**MO-PLAYER.exe**](https://github.com/bakaloriamoaz-cmyk/MOP/releases/latest/download/MO-PLAYER.exe) | ~76 MB | نسخة ويندوز محمولة — نقر مزدوج وتشتغل فورًا |
 
 ### كيف تشغّله؟
-1. حمّل الملف المضغوط من الرابط أعلاه
-2. فكّ الضغط في أي مجلد
-3. نقر مزدوج على **MO-PLAYER.exe**
-4. إذا ظهر تحذير SmartScreen: اضغط **More info** ← **Run anyway**
+1. حمّل الملف من الرابط أعلاه
+2. نقر مزدوج على **MO-PLAYER.exe**
+3. إذا ظهر تحذير SmartScreen: اضغط **More info** ← **Run anyway**
+4. لجعله المشغّل الافتراضي: انقر بزر الفأرة الأيمن على أي فيديو ← **فتح باستخدام** ← **MO-PLAYER**
+
+> نسخة التثبيت (`Setup`) تُبنى من المصدر وتكون أسرع في الفتح من النسخة المحمولة.
 
 ---
 
@@ -35,12 +37,15 @@
 - 📸 **لقطة شاشة** بضغطة زر
 - 🔄 **تكرار مقطع A-B**
 - 🖼️ **تحكم بالصورة**: سطوع، تباين، تشبع، تكبير
+- 🪟 **نافذة عائمة (PiP)** وتحكم بمفاتيح الوسائط في النظام
 
 ## 🎵 الصيغ المدعومة
 
 | فيديو | صوت | ترجمة |
 |-------|-----|-------|
 | MP4, WebM, MKV, AVI, MOV, FLV, TS | MP3, FLAC, WAV, OGG, M4A, AAC, OPUS | SRT, VTT, ASS |
+
+> ملاحظة: MKV/AVI/FLV/TS تعمل في نسخة ويندوز (Electron). في نسخة المتصفح تعمل الصيغ التي يدعمها المتصفح نفسه (MP4/H.264 وWebM دائمًا). ملفات HEVC قد تعمل حسب كودكات النظام.
 
 ## ⌨️ اختصارات
 
@@ -52,7 +57,8 @@
 | `F` | ملء الشاشة |
 | `[ ]` | بطّئ / سرّع |
 | `L` | تكرار مقطع A-B |
-| `S` | لقطة شاشة |
+| `C` | لقطة شاشة |
+| `S` | إيقاف |
 | `V` | إظهار / إخفاء الترجمة |
 | `M` | كتم الصوت |
 | `F1` | كل الاختصارات |
@@ -60,8 +66,14 @@
 ## 🛠️ بناء من المصدر
 
 ```bash
+# 1) واجهة الويب
 npm install
-npm run build
+npm run build          # الناتج في dist/
+
+# 2) نسخة ويندوز (مثبّت + محمولة)
+cd desktop
+npm install
+npm run dist           # الناتج في desktop/release/
 ```
 
 ---

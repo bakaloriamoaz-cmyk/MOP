@@ -16,4 +16,9 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  build: {
+    // Inline the (small) logo as a data URI so the "save offline copy" HTML
+    // really is a single self-contained file.
+    assetsInlineLimit: 200_000,
+  },
 });

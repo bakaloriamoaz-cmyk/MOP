@@ -1,5 +1,6 @@
 import { Download, FolderOpen, Link2, MonitorPlay, Play } from "lucide-react";
 import { useT } from "../i18n";
+import logoUrl from "../assets/logo.png";
 import { DownloadPanel } from "./DownloadPanel";
 import { Logo } from "./ui";
 
@@ -23,7 +24,7 @@ export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, onSaveCopy, canIns
     >
       {/* Wolf theme background */}
       <div className="absolute inset-0 z-0 opacity-30">
-        <img src="./logo.png" alt="" className="h-full w-full object-cover blur-3xl scale-125 saturate-150 brightness-75" />
+        <img src={logoUrl} alt="" className="h-full w-full object-cover blur-3xl scale-125 saturate-150 brightness-75" />
       </div>
       <div className="absolute inset-0 z-0 bg-[#05070a]/40 backdrop-blur-[2px]" />
       <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#05070a] via-transparent to-transparent" />

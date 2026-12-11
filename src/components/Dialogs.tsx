@@ -100,8 +100,12 @@ export function HelpDialog({ onClose, keymap, setKeymap, onSaveApp }: { onClose:
     const onKey = (e: KeyboardEvent) => {
       e.preventDefault(); e.stopPropagation();
       const finalKey = getEventKeyString(e);
-      if (finalKey === "ControlLeft" || finalKey === "ShiftLeft" || finalKey === "AltLeft") return;
-      setKeymap({ ...keymap, [listen]: finalKey });
+      // Ignore bare modifiers and keys reserved for UI behaviour (Escape closes, Enter confirms…).
+      if (["ControlLeft", "ControlRight", "ShiftLeft", "ShiftRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight", "Escape", "Enter", "Tab"].includes(finalKey)) return;
+      // One key → one action: drop any previous binding of the same key.
+      const next = Object.fromEntries(Object.entries(keymap).filter(([, v]) => v !== finalKey));
+      next[listen] = finalKey;
+      setKeymap(next);
       setListen(null);
     };
     window.addEventListener("keydown", onKey, true);
