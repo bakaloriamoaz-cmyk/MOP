@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import { attachAudio, resumeAudio, setEq, setPreamp } from "./audio";
 import { ControlBar } from "./components/ControlBar";
 import { HelpDialog, InfoDialog, UrlDialog } from "./components/Dialogs";
-import { DownloadPanel } from "./components/DownloadPanel";
-import { Modal } from "./components/ui";
 import { IdleScreen } from "./components/IdleScreen";
 import { PopupMenu } from "./components/PopupMenu";
 import { SidePanel } from "./components/SidePanel";
@@ -129,7 +127,7 @@ export default function App() {
   const [uiVisible, setUiVisible] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<PopupState | null>(null);
-  const [dialog, setDialog] = useState<null | "url" | "info" | "help" | "downloads">(null);
+  const [dialog, setDialog] = useState<null | "url" | "info" | "help">(null);
   const [installEvt, setInstallEvt] = useState<InstallEvent | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -324,7 +322,6 @@ export default function App() {
     closeFile: () => closeMedia(),
     showInfo: () => setDialog("info"),
     showHelp: () => setDialog("help"),
-    showDownloads: () => setDialog("downloads"),
 
     togglePlay: () => {
       const v = vref.current;
@@ -663,7 +660,7 @@ export default function App() {
 
   // title, language
   useEffect(() => {
-    document.title = current ? `${stripExt(current.name)} — ${t("app_name")}` : `${t("app_name")} — MO-PLAYER`;
+    document.title = current ? `${stripExt(current.name)} — ${t("app_name")}` : t("app_name");
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
   }, [current, lang, t]);
@@ -1183,11 +1180,6 @@ export default function App() {
         {dialog === "url" && <UrlDialog onClose={() => setDialog(null)} onSubmit={(u) => playUrl(u)} />}
         {dialog === "info" && (
           <InfoDialog item={current} duration={duration} width={dims.w} height={dims.h} onClose={() => setDialog(null)} />
-        )}
-        {dialog === "downloads" && (
-          <Modal title={t("dl_title")} onClose={() => setDialog(null)} width="max-w-lg">
-            <DownloadPanel variant="card" />
-          </Modal>
         )}
         {dialog === "help" && (
           <HelpDialog onClose={() => setDialog(null)} keymap={keymap} setKeymap={setKeymap} />

@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import type { Lang } from "./types";
 
 const ar = {
-  app_name: "مو بلير",
+  app_name: "MO-PLAYER",
   tagline: "مشغّل وسائط خفيف وسلس بواجهة عصرية",
 
   m_file: "ملف",
@@ -82,17 +82,6 @@ const ar = {
   language: "اللغة",
   shortcuts: "اختصارات لوحة المفاتيح",
   install_app: "تثبيت كتطبيق ويندوز",
-  dl_title: "تنزيل نسخة جاهزة",
-  dl_exe: "نسخة ويندوز — ملف تنفيذي",
-  dl_exe_desc: "نقر مزدوج فقط، بلا تثبيت ولا إنترنت · 76 ميغا",
-  dl_exe_btn: "تنزيل MO-PLAYER.exe",
-  dl_web: "نسخة المتصفح — ملف واحد",
-  dl_web_desc: "يعمل بلا إنترنت في أي متصفح · أقل من ميغا",
-  dl_web_btn: "تنزيل الملف",
-  dl_busy: "جارٍ تنزيل…",
-  dl_unavailable: "غير متاح على هذا الخادم — جرّب الرابط المباشر أو نسخة المتصفح.",
-  dl_screen: "إذا ظهر تحذير SmartScreen: «مزيد من المعلومات» ← «تشغيل على أي حال».",
-  dl_exe_hint: "يحتوي على أيقونة وشرح بالعربية داخل المجلد.",
   menu: "القائمة الرئيسية",
 
   tab_playlist: "القائمة",
@@ -287,17 +276,6 @@ const en: Record<Key, string> = {
   language: "Language",
   shortcuts: "Keyboard shortcuts",
   install_app: "Install as Windows app",
-  dl_title: "Ready-made downloads",
-  dl_exe: "Windows version — executable",
-  dl_exe_desc: "Just double-click, no installer, no internet · 76 MB",
-  dl_exe_btn: "Download MO-PLAYER.exe",
-  dl_web: "Browser version — single file",
-  dl_web_desc: "Works offline in any browser · under 1 MB",
-  dl_web_btn: "Download file",
-  dl_busy: "Downloading…",
-  dl_unavailable: "Not available on this server — try the direct link or the browser version.",
-  dl_screen: "If SmartScreen warns you: “More info” → “Run anyway”.",
-  dl_exe_hint: "Includes its own icon and an Arabic readme inside the folder.",
   menu: "Main menu",
 
   tab_playlist: "Playlist",

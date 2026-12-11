@@ -1,6 +1,5 @@
 import { Download, FolderOpen, Link2, MonitorPlay, Play } from "lucide-react";
 import { useT } from "../i18n";
-import { DownloadPanel } from "./DownloadPanel";
 import { Logo } from "./ui";
 
 interface Props {
@@ -9,11 +8,10 @@ interface Props {
   onUrl: () => void;
   onDemo: () => void;
   canInstall: boolean;
-  isDesktop?: boolean;
   onInstall: () => void;
 }
 
-export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, canInstall, onInstall, isDesktop }: Props) {
+export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, canInstall, onInstall }: Props) {
   const { t, dir } = useT();
   return (
     <div
@@ -82,9 +80,6 @@ export function IdleScreen({ onOpen, onFolder, onUrl, onDemo, canInstall, onInst
         </p>
       </div>
 
-      <div className="w-full max-w-xl shrink-0">
-        {!isDesktop && <DownloadPanel variant="strip" />}
-      </div>
     </div>
   );
 }

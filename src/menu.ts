@@ -10,7 +10,7 @@ export interface MenuState {
 }
 
 export interface Actions {
-  openFiles(): void; openFolder(): void; openUrl(): void; addFiles(): void; closeFile(): void; showInfo(): void; togglePlay(): void; stop(): void; prev(): void; next(): void; seekBy(d: number): void; frameStep(d: 1 | -1): void; setSpeed(s: number): void; toggleAB(): void; setPlayMode(m: PlayMode): void; setAspect(a: Aspect): void; toggleFlip(): void; resetVideo(): void; screenshot(): void; toggleMute(): void; changeVolume(d: number): void; setEqPreset(id: string): void; loadSub(): void; toggleSubs(): void; subDelay(d: number): void; removeSub(): void; toggleFullscreen(): void; togglePanel(): void; toggleStatus(): void; togglePip(): void; setAccent(a: Accent): void; setLang(l: Lang): void; showHelp(): void; showDownloads(): void; install(): void;
+  openFiles(): void; openFolder(): void; openUrl(): void; addFiles(): void; closeFile(): void; showInfo(): void; togglePlay(): void; stop(): void; prev(): void; next(): void; seekBy(d: number): void; frameStep(d: 1 | -1): void; setSpeed(s: number): void; toggleAB(): void; setPlayMode(m: PlayMode): void; setAspect(a: Aspect): void; toggleFlip(): void; resetVideo(): void; screenshot(): void; toggleMute(): void; changeVolume(d: number): void; setEqPreset(id: string): void; loadSub(): void; toggleSubs(): void; subDelay(d: number): void; removeSub(): void; toggleFullscreen(): void; togglePanel(): void; toggleStatus(): void; togglePip(): void; setAccent(a: Accent): void; setLang(l: Lang): void; showHelp(): void; install(): void;
 }
 
 type T = (k: Key) => string;
@@ -90,10 +90,7 @@ export function buildMenu(t: T, s: MenuState, a: Actions): MenuEntry[] {
     },
     { type: "sub", label: t("m_help"), icon: Keyboard, items: [
         { type: "item", label: t("shortcuts"), shortcut: k("help"), icon: Keyboard, onClick: a.showHelp },
-        ...(!s.isDesktop ? [
-          { type: "item" as const, label: t("dl_title"), icon: Download, onClick: a.showDownloads },
-          ...(s.canInstall ? [sep, { type: "item", label: t("install_app"), icon: Download, onClick: a.install }] as MenuEntry[] : []),
-        ] : []),
+        ...(!s.isDesktop && s.canInstall ? [sep, { type: "item", label: t("install_app"), icon: Download, onClick: a.install } as MenuEntry] : []),
       ]
     },
   ];
