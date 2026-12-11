@@ -1,11 +1,13 @@
 name: Build release
 
 on:
+  push:
+    branches: [arena/631ae706-mop]
   workflow_dispatch:
     inputs:
       tag:
         description: "Release tag (e.g. v1.2.1)"
-        required: true
+        required: false
         type: string
       notes:
         description: "Release notes"
@@ -42,8 +44,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-          NOTES: ${{ inputs.notes }}
+          TAG: ${{ github.event.inputs.tag || 'v1.2.1' }}
+          NOTES: ${{ github.event.inputs.notes || 'إصلاحات وتحسينات.' }}
         run: |
           gh release create "$TAG" --title "$TAG" --notes "$NOTES" --target "$GITHUB_SHA" || true
           gh release upload "$TAG" desktop/release/*.exe --clobber
