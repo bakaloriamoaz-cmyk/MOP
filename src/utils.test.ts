@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatKey, getEventKeyString } from "./keymap";
-import { activeCueText, clamp, fmtSize, fmtTime, naturalSort, parseSubtitles } from "./utils";
+import { activeCueText, clamp, fmtSize, fmtTime, naturalSort, parseSubtitles, shouldStayOnTop } from "./utils";
 
 describe("fmtTime", () => {
   it("formats mm:ss and hh:mm:ss", () => {
@@ -94,6 +94,21 @@ describe("activeCueText", () => {
   it("returns empty outside the cues", () => {
     expect(activeCueText(cues, 5)).toBe("");
     expect(activeCueText([], 1)).toBe("");
+  });
+});
+
+describe("shouldStayOnTop (منع الإشعارات)", () => {
+  it("holds the window above popups while playing", () => {
+    expect(shouldStayOnTop(true, false)).toBe(true);
+    expect(shouldStayOnTop(true, true)).toBe(true);
+  });
+
+  it("releases it when paused and not fullscreen", () => {
+    expect(shouldStayOnTop(false, false)).toBe(false);
+  });
+
+  it("keeps it while fullscreen even when paused", () => {
+    expect(shouldStayOnTop(false, true)).toBe(true);
   });
 });
 

@@ -1,4 +1,4 @@
-import { Download, FileCode2, HardDriveDownload, Loader2, PackageOpen, ShieldAlert } from "lucide-react";
+import { Download, FileCode2, Loader2, PackageOpen, ShieldAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { cn } from "../utils/cn";
@@ -43,21 +43,18 @@ function useAvailability(urls: string[]) {
 interface Props {
   /** "strip" for the welcome screen, "card" for dialogs */
   variant?: "strip" | "card";
-  onSaveCopy: () => void;
 }
 
-export function DownloadPanel({ variant = "card", onSaveCopy }: Props) {
+export function DownloadPanel({ variant = "card" }: Props) {
   const { t, dir } = useT();
   const avail = useAvailability([EXE_URL, WEB_ZIP]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
   const strip = variant === "strip";
 
   const exe = avail[EXE_URL] ?? "checking";
   const web = avail[WEB_ZIP] ?? "checking";
 
   const download = (url: string, id: string) => {
-    setFailed(false);
     setBusy(id);
     const a = document.createElement("a");
     a.href = url;
@@ -84,48 +81,18 @@ export function DownloadPanel({ variant = "card", onSaveCopy }: Props) {
         onClick={() => download(EXE_URL, "exe")}
       />
 
-      <div className="flex flex-col gap-2.5">
-        <div className="min-w-0 flex-1">
-          <Row
-            id="web"
-            state={web}
-            busy={busy}
-            icon={FileCode2}
-            title={t("dl_web")}
-            desc={t("dl_web_desc")}
-            button={t("dl_web_btn")}
-            onClick={() => download(WEB_ZIP, "web")}
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex h-full items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-slate-400">
-              <HardDriveDownload size={18} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium text-white">{t("save_app")}</div>
-              <div className="line-clamp-2 text-[11px] leading-snug text-slate-500">{t("save_app_hint")}</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setFailed(false);
-                try {
-                  onSaveCopy();
-                } catch {
-                  setFailed(true);
-                }
-              }}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold text-slate-100 transition hover:bg-white/20 active:scale-95"
-            >
-              <HardDriveDownload size={14} />
-              {t("save_app")}
-            </button>
-          </div>
-        </div>
-      </div>
+      <Row
+        id="web"
+        state={web}
+        busy={busy}
+        icon={FileCode2}
+        title={t("dl_web")}
+        desc={t("dl_web_desc")}
+        button={t("dl_web_btn")}
+        onClick={() => download(WEB_ZIP, "web")}
+      />
 
-      {(failed || exe === "missing") && (
+      {exe === "missing" && (
         <p className="flex items-start gap-1.5 rounded-lg bg-amber-400/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
           <ShieldAlert size={13} className="mt-0.5 shrink-0" />
           {t("dl_unavailable")}

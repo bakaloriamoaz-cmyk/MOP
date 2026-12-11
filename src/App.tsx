@@ -48,6 +48,7 @@ import {
   parseSubtitles,
   posKey,
   readTextFile,
+  shouldStayOnTop,
   stripExt,
   uid,
   usePersistentState,
@@ -142,8 +143,6 @@ export default function App() {
   const barHover = useRef(false);
   const probed = useRef<Set<string>>(new Set());
   const probing = useRef(false);
-  /** no external <script src> ⇒ the whole player is inlined in this HTML file */
-  const [standalone] = useState(() => ![...document.scripts].some((s) => s.src));
   const [isDesktop] = useState(() => !!(window as any).moPlayer);
 
   const current = useMemo(() => playlist.find((i) => i.id === currentId) ?? null, [playlist, currentId]);
@@ -326,28 +325,6 @@ export default function App() {
     showInfo: () => setDialog("info"),
     showHelp: () => setDialog("help"),
     showDownloads: () => setDialog("downloads"),
-    saveApp: () => {
-      try {
-        // The production build inlines everything into one HTML file, so a
-        // snapshot of this document is a fully working, offline copy.
-        const clone = document.documentElement.cloneNode(true) as HTMLElement;
-        const root = clone.querySelector("#root");
-        if (root) root.innerHTML = "";
-        clone.querySelectorAll("[data-accent]").forEach((n) => n.removeAttribute("data-accent"));
-        // The saved copy must work standalone: drop remote font/manifest links
-        // (the logo is inlined as a data URI by the bundler).
-        clone.querySelectorAll('link[href^="http"], link[rel="manifest"], link[rel="preconnect"], link[rel="stylesheet"]').forEach((n) => n.remove());
-        const html = "<!doctype html>\n" + clone.outerHTML;
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-        a.download = "MO-PLAYER.html";
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        showOsd(t("osd_save_ok"));
-      } catch {
-        showOsd(t("osd_save_fail"));
-      }
-    },
 
     togglePlay: () => {
       const v = vref.current;
@@ -492,9 +469,14 @@ export default function App() {
         return;
       }
       try {
-        if (document.pictureInPictureElement) await document.exitPictureInPicture();
-        else await v.requestPictureInPicture();
-        if (mo?.minimize) mo.minimize();
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+          // Leaving the floating window should reveal the player again.
+          mo?.restore?.();
+        } else {
+          await v.requestPictureInPicture();
+          if (mo?.minimize) mo.minimize();
+        }
       } catch {
         showOsd(t("osd_pip_na"));
       }
@@ -558,7 +540,6 @@ export default function App() {
     eqPreset: afx.preset,
     fullscreen,
     canInstall: !!installEvt,
-    standalone,
     isDesktop,
     keymap,
   });
@@ -739,6 +720,16 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Closing the floating window (PiP "back to tab") must bring the player back:
+  // entering PiP minimizes the window, so cancel that minimize automatically.
+  useEffect(() => {
+    const v = videoEl;
+    if (!v) return;
+    const onLeavePip = () => (window as any).moPlayer?.restore?.();
+    v.addEventListener("leavepictureinpicture", onLeavePip);
+    return () => v.removeEventListener("leavepictureinpicture", onLeavePip);
+  }, [videoEl]);
+
   // media session (Windows media overlay / keyboard media keys)
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
@@ -766,7 +757,7 @@ export default function App() {
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = current ? (playing ? "playing" : "paused") : "none";
     const mo = (window as any).moPlayer;
     if (mo?.setAlwaysOnTop) {
-      mo.setAlwaysOnTop(playing || fullscreen);
+      mo.setAlwaysOnTop(shouldStayOnTop(playing, fullscreen));
     }
   }, [playing, current, fullscreen]);
 
@@ -1001,7 +992,7 @@ export default function App() {
           />
         )}
 
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
           {/* ------------------------------ stage ------------------------------ */}
           <main
             className="relative min-w-0 flex-1 overflow-hidden bg-black"
@@ -1054,7 +1045,6 @@ export default function App() {
                 onFolder={() => pick("folder", true)}
                 onUrl={() => setDialog("url")}
                 onDemo={() => playUrl(DEMO_URL, "Big Buck Bunny (Blender Foundation).mp4")}
-                onSaveCopy={A.saveApp}
                 canInstall={!isDesktop && !!installEvt}
                 onInstall={A.install}
               />
@@ -1174,6 +1164,14 @@ export default function App() {
           )}
         </div>
 
+        {/* narrow-window drawer backdrop */}
+        {panelOpen && !fullscreen && (
+          <div
+            className="fixed inset-0 z-20 bg-black/50 min-[760px]:hidden"
+            onClick={() => setPanelOpen(false)}
+          />
+        )}
+
         {!fullscreen && <div className="shrink-0 border-t border-white/[0.06] bg-[#12141a]">{controlBar()}</div>}
 
         {!fullscreen && showStatus && (
@@ -1188,14 +1186,11 @@ export default function App() {
         )}
         {dialog === "downloads" && (
           <Modal title={t("dl_title")} onClose={() => setDialog(null)} width="max-w-lg">
-            <DownloadPanel variant="card" onSaveCopy={A.saveApp} />
+            <DownloadPanel variant="card" />
           </Modal>
         )}
         {dialog === "help" && (
-          <HelpDialog
-            onClose={() => setDialog(null)}
-            keymap={keymap} setKeymap={setKeymap} onSaveApp={(!isDesktop && standalone) ? A.saveApp : undefined}
-          />
+          <HelpDialog onClose={() => setDialog(null)} keymap={keymap} setKeymap={setKeymap} />
         )}
 
         {/* hidden pickers */}

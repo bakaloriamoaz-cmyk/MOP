@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 
 export type Lang = "ar" | "en";
-export type Accent = "blue" | "teal" | "orange" | "pink" | "purple";
+export type Accent = "blue" | "teal" | "orange" | "pink" | "purple" | "palestine";
 export type Aspect = "auto" | "16:9" | "4:3" | "21:9" | "1:1" | "stretch" | "crop";
 export type PlayMode = "sequential" | "all" | "one" | "shuffle";
 export type TabId = "playlist" | "video" | "audio" | "sub";
@@ -94,6 +94,7 @@ export const ACCENTS: { id: Accent; color: string }[] = [
   { id: "orange", color: "#ff8a3d" },
   { id: "pink", color: "#ff5c93" },
   { id: "purple", color: "#a384ff" },
+  { id: "palestine", color: "#e8362f" },
 ];
 
 export type MenuEntry =

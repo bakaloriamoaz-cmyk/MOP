@@ -5,6 +5,13 @@ export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toS
 
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
+/**
+ * "منع الإشعارات" (desktop): hold the player above popup windows such as IDM
+ * while media is playing or the window is fullscreen. The app itself never
+ * raises a notification; this is the always-on-top decision used by App.
+ */
+export const shouldStayOnTop = (playing: boolean, fullscreen: boolean) => playing || fullscreen;
+
 export function fmtTime(s: number, forceHours = false) {
   if (!isFinite(s) || s < 0) s = 0;
   const h = Math.floor(s / 3600);

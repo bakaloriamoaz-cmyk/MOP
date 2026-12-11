@@ -61,6 +61,13 @@ function createWindow(filesToOpen) {
 }
 
 ipcMain.on("minimize", () => { if (mainWindow) mainWindow.minimize(); });
+// PiP "back to tab" closes the floating window: cancel the automatic minimize
+// so the player is visible again instead of staying hidden in the taskbar.
+ipcMain.on("restore", () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
 ipcMain.on("set-always-on-top", (event, val) => {
   if (mainWindow) mainWindow.setAlwaysOnTop(val, "screen-saver");
 });
