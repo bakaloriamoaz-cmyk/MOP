@@ -7,7 +7,7 @@
 const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
-const { pathToFileURL } = require("url");
+const { pathToFileURL, fileURLToPath } = require("url");
 
 let mainWindow = null;
 const INDEX = path.join(__dirname, "dist", "index.html");
@@ -70,6 +70,22 @@ ipcMain.on("restore", () => {
 });
 ipcMain.on("set-always-on-top", (event, val) => {
   if (mainWindow) mainWindow.setAlwaysOnTop(val, "screen-saver");
+});
+
+// Media files in a folder (used to queue the whole folder when a single file
+// is opened). Accepts a folder path or a file URL/path; returns file:// URLs,
+// unsorted — the renderer orders them naturally.
+ipcMain.handle("list-media-folder", (event, target) => {
+  try {
+    let p = typeof target === "string" && target.startsWith("file:") ? fileURLToPath(target) : target;
+    if (!p || !fs.statSync(p).isDirectory()) p = path.dirname(p);
+    return fs
+      .readdirSync(p, { withFileTypes: true })
+      .filter((e) => e.isFile() && isMedia(e.name))
+      .map((e) => pathToFileURL(path.join(p, e.name)).href);
+  } catch {
+    return [];
+  }
 });
 
 const gotLock = app.requestSingleInstanceLock();

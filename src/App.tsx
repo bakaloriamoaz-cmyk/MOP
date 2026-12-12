@@ -42,8 +42,10 @@ import {
   isAudioName,
   isMediaFile,
   isSubFile,
+  isValidPlaylist,
   naturalSort,
   parseSubtitles,
+  pathToFileUrl,
   posKey,
   readTextFile,
   shouldStayOnTop,
@@ -101,7 +103,9 @@ export default function App() {
   const i18n = useMemo(() => ({ lang, dir: dir as "rtl" | "ltr", t }), [lang, dir, t]);
 
   /* ------------------------------- media ------------------------------- */
-  const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
+  // The side-panel playlist is the user's personal list: it persists across
+  // restarts (metadata + desktop paths, no blob URLs) and stays lightweight.
+  const [playlist, setPlaylist] = usePersistentState<PlaylistItem[]>("playlist", [], isValidPlaylist);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const vref = useRef<HTMLVideoElement | null>(null);
@@ -207,23 +211,52 @@ export default function App() {
     }
   };
 
+  const urlToItem = (url: string): PlaylistItem => {
+    const name = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "media");
+    return { id: uid(), key: url, name, url, kind: isAudioName(name) ? "audio" : "video", source: "url" };
+  };
+
+  /** Folder URLs in natural (name) order — "حسب الترتيب في الفولدر أو ترتيب أنت تحبه". */
+  const folderItems = (urls: string[]) =>
+    urls
+      .slice()
+      .sort((a, b) => naturalSort(a.split("/").pop() || a, b.split("/").pop() || b))
+      .map(urlToItem);
+
   const ingest = async (files: File[], o: { replace?: boolean; play?: boolean } = {}) => {
     const media = files.filter(isMediaFile).sort((a, b) => naturalSort(a.name, b.name));
     const subs = files.filter(isSubFile);
     if (!media.length && !subs.length) return;
-    if (media.length) {
-      const items: PlaylistItem[] = media.map((f) => {
-        const isPath = (f as any).url && (f as any).url.startsWith('file://');
-        return {
-          id: uid(),
-          key: isPath ? (f as any).url : `${f.name}:${f.size}`,
-          name: isPath ? f.name.split(/[\\/]/).pop()! : f.name,
-          url: isPath ? (f as any).url : URL.createObjectURL(f),
-          kind: isAudioName(f.name, f.type) ? "audio" : "video",
-          source: isPath ? "url" : "file",
-          size: f.size,
-        };
-      });
+
+    let items: PlaylistItem[] = media.map((f) => {
+      const p = (f as File & { path?: string }).path;
+      return {
+        id: uid(),
+        key: `${f.name.split(/[\\/]/).pop() || f.name}:${f.size}`,
+        name: f.name.split(/[\\/]/).pop() || f.name,
+        // Blob URL keeps the audio graph (EQ) working during this session; the
+        // desktop path is stored so the saved playlist can reopen the file.
+        url: URL.createObjectURL(f),
+        kind: isAudioName(f.name, f.type) ? "audio" : "video",
+        source: "file",
+        size: f.size,
+        ...(p ? { path: p } : {}),
+      };
+    });
+
+    // Desktop: opening one file queues the rest of its folder (natural order),
+    // so the playlist runs through the folder like a series.
+    const mo = (window as any).moPlayer;
+    if (items.length === 1 && items[0].path && mo?.listFolder) {
+      try {
+        const urls: string[] = await mo.listFolder(items[0].path!);
+        if (urls.length) items = folderItems(urls);
+      } catch {
+        /* fall back to the single file */
+      }
+    }
+
+    if (items.length) {
       if (o.replace) {
         revokeLater(playlist);
         setPlaylist(items);
@@ -241,7 +274,7 @@ export default function App() {
     if (subs.length) await loadSubtitle(subs[0]);
   };
 
-  const playUrl = (url: string, nameOverride?: string) => {
+  const playUrl = async (url: string, nameOverride?: string) => {
     const clean = url.split("?")[0].split("#")[0];
     let name = nameOverride;
     if (!name) {
@@ -251,6 +284,28 @@ export default function App() {
         name = url;
       }
     }
+
+    // Desktop: a local file opens its whole folder, in natural order.
+    const mo = (window as any).moPlayer;
+    const localTarget = /^file:/.test(url) ? url : /^[A-Za-z]:[\\/]/.test(url) || url.startsWith("/") ? url : null;
+    if (mo?.listFolder && localTarget) {
+      try {
+        const urls: string[] = await mo.listFolder(localTarget);
+        if (urls.length) {
+          const items = folderItems(urls);
+          revokeLater(playlist);
+          setPlaylist(items);
+          resetMediaState();
+          setBuffering(true);
+          setCurrentId(items[0].id);
+          setDialog(null);
+          return;
+        }
+      } catch {
+        /* fall back to the single URL */
+      }
+    }
+
     const item: PlaylistItem = {
       id: uid(),
       key: url,
@@ -547,6 +602,27 @@ export default function App() {
     setMenu({ x: rect.left + rect.width / 2, y: rect.top - 8, up: true, items: buildSpeedMenu(menuState(), A) });
 
   /* ------------------------------- effects ------------------------------ */
+  // Saved playlist: rebuild playable file:// URLs for local files after a
+  // restart (blob URLs die with the session).
+  useEffect(() => {
+    setPlaylist((p) => {
+      let changed = false;
+      const next: PlaylistItem[] = [];
+      for (const i of p) {
+        if (i.source === "file" && i.path) {
+          changed = true;
+          next.push({ ...i, url: pathToFileUrl(i.path), source: "url" });
+        } else if (i.source === "file" && !i.path && /^blob:/.test(i.url)) {
+          changed = true; // dead session blob — cannot be reopened
+        } else {
+          next.push(i);
+        }
+      }
+      return changed ? next : p;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // audio graph
   useEffect(() => {
     if (!videoEl || !graphOk) {

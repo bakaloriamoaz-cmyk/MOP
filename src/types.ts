@@ -18,6 +18,8 @@ export interface PlaylistItem {
   duration?: number;
   width?: number;
   height?: number;
+  /** absolute path (desktop only) so a saved playlist can reopen local files */
+  path?: string;
 }
 
 export interface SubCue {

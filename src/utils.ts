@@ -5,6 +5,29 @@ export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toS
 
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
+/** Directory part of an absolute path (works with / and \). */
+export const dirOfPath = (p: string) => p.replace(/[\\/][^\\/]*$/, "");
+
+/** Build a file:// URL in the renderer (Node's pathToFileURL lives in main). */
+export const pathToFileUrl = (p: string) => {
+  const parts = p.replace(/\\/g, "/").split("/").filter(Boolean);
+  // Keep a Windows drive letter (C:) unescaped; encode everything else.
+  const enc = parts.map((part) => (/^[A-Za-z]:$/.test(part) ? part : encodeURIComponent(part)));
+  return "file:///" + enc.join("/");
+};
+
+/** Guard for the saved playlist in localStorage. */
+export const isValidPlaylist = (v: unknown): boolean =>
+  Array.isArray(v) &&
+  v.every(
+    (i) =>
+      i &&
+      typeof i === "object" &&
+      typeof (i as { name?: unknown }).name === "string" &&
+      typeof (i as { url?: unknown }).url === "string" &&
+      typeof (i as { id?: unknown }).id === "string",
+  );
+
 /**
  * "منع الإشعارات" (desktop): hold the player above popup windows such as IDM
  * while media is playing or the window is fullscreen. The app itself never

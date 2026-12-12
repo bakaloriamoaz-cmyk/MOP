@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatKey, getEventKeyString } from "./keymap";
-import { activeCueText, clamp, fmtSize, fmtTime, naturalSort, parseSubtitles, shouldStayOnTop } from "./utils";
+import { activeCueText, clamp, dirOfPath, fmtSize, fmtTime, isValidPlaylist, naturalSort, parseSubtitles, pathToFileUrl, shouldStayOnTop } from "./utils";
 
 describe("fmtTime", () => {
   it("formats mm:ss and hh:mm:ss", () => {
@@ -94,6 +94,33 @@ describe("activeCueText", () => {
   it("returns empty outside the cues", () => {
     expect(activeCueText(cues, 5)).toBe("");
     expect(activeCueText([], 1)).toBe("");
+  });
+});
+
+describe("pathToFileUrl / dirOfPath", () => {
+  it("builds a file URL from a Windows path", () => {
+    expect(pathToFileUrl("C:\\Videos\\a b.mp4")).toBe("file:///C:/Videos/a%20b.mp4");
+  });
+
+  it("builds a file URL from a unix path and keeps non-ASCII", () => {
+    expect(pathToFileUrl("/home/user/فيلم.mp4")).toBe("file:///home/user/%D9%81%D9%8A%D9%84%D9%85.mp4");
+  });
+
+  it("returns the directory part", () => {
+    expect(dirOfPath("C:\\Videos\\a.mp4")).toBe("C:\\Videos");
+    expect(dirOfPath("/home/user/a.mp4")).toBe("/home/user");
+  });
+});
+
+describe("isValidPlaylist", () => {
+  it("accepts saved items", () => {
+    expect(isValidPlaylist([{ id: "1", name: "a.mp4", url: "file:///a.mp4" }])).toBe(true);
+  });
+
+  it("rejects junk", () => {
+    expect(isValidPlaylist(null)).toBe(false);
+    expect(isValidPlaylist([{ name: "a.mp4" }])).toBe(false);
+    expect(isValidPlaylist("nope")).toBe(false);
   });
 });
 
