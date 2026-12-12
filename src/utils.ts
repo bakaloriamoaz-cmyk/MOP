@@ -61,25 +61,41 @@ export function fmtSize(bytes?: number) {
   return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
-const VIDEO_EXT = ["mp4", "m4v", "mkv", "webm", "mov", "avi", "ogv", "wmv", "flv", "ts", "mpg", "mpeg", "3gp"];
-const AUDIO_EXT = ["mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "weba"];
-const SUB_EXT = ["srt", "vtt", "ass", "ssa"];
+// Containers the browser can usually open (mp4/webm/mkv/mov/ogv/…). Legacy
+// containers (avi/flv/wmv/rm/…) are listed too — Chromium often demuxes them —
+// and anything it can't decode falls back to the desktop remuxer (ffmpeg).
+const VIDEO_EXT = [
+  "mp4", "m4v", "mkv", "webm", "mov", "avi", "ogv", "wmv", "flv", "ts", "mpg", "mpeg", "3gp",
+  "m2ts", "mts", "vob", "mxf", "divx", "asf", "f4v", "mpe", "mpv", "m2v", "3g2", "qt",
+];
+const AUDIO_EXT = [
+  "mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "weba",
+  "aiff", "aif", "ape", "mka", "ac3", "dts", "amr", "au", "ra", "ram", "mid", "midi",
+];
+// RealMedia (.rm/.rmvb/.ra/.ram) — only playable after the desktop remuxer
+// decodes them; Chromium has no RealMedia decoder.
+const RARE_EXT = ["rm", "rmvb"];
+const SUB_EXT = ["srt", "vtt", "ass", "ssa", "sub", "idx"];
 
 export const extOf = (name: string) => (name.includes(".") ? name.split(".").pop()!.toLowerCase() : "");
 export const stripExt = (name: string) => name.replace(/\.[^./\\]+$/, "");
 
 export const isSubFile = (f: File) => SUB_EXT.includes(extOf(f.name));
 export const isAudioName = (name: string, type = "") => type.startsWith("audio/") || AUDIO_EXT.includes(extOf(name));
+/** RealMedia and similar containers Chromium cannot decode on its own. */
+export const isRareName = (name: string) => RARE_EXT.includes(extOf(name));
 export const isMediaFile = (f: File) =>
   (f.type && (f.type.startsWith("video/") || f.type.startsWith("audio/"))) ||
   VIDEO_EXT.includes(extOf(f.name)) ||
-  AUDIO_EXT.includes(extOf(f.name));
+  AUDIO_EXT.includes(extOf(f.name)) ||
+  isRareName(f.name);
 
 export const ACCEPT_ALL = [
   "video/*",
   "audio/*",
   ...VIDEO_EXT.map((e) => "." + e),
   ...AUDIO_EXT.map((e) => "." + e),
+  ...RARE_EXT.map((e) => "." + e),
   ...SUB_EXT.map((e) => "." + e),
 ].join(",");
 export const ACCEPT_SUB = SUB_EXT.map((e) => "." + e).join(",");

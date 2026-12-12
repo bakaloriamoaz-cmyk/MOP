@@ -185,6 +185,7 @@ const ar = {
   osd_sub_off: "الترجمة: مخفية",
   osd_pip_na: "النافذة العائمة غير مدعومة هنا",
   osd_added: "تمت الإضافة إلى القائمة",
+  osd_converting: "تحويل الصيغة لدعم التشغيل…",
   osd_mode: "وضع التشغيل",
 
   err_play: "تعذّر تشغيل هذا الملف",
@@ -379,6 +380,7 @@ const en: Record<Key, string> = {
   osd_sub_off: "Subtitles: off",
   osd_pip_na: "Floating window is not supported here",
   osd_added: "Added to playlist",
+  osd_converting: "Converting format for playback…",
   osd_mode: "Play order",
 
   err_play: "This file could not be played",

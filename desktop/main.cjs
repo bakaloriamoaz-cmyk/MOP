@@ -8,14 +8,21 @@ const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { pathToFileURL, fileURLToPath } = require("url");
+const ffmpeg = require("./ffmpeg.cjs");
 
 let mainWindow = null;
 const INDEX = path.join(__dirname, "dist", "index.html");
 
+// Keep in sync with src/utils.ts VIDEO_EXT / AUDIO_EXT / RARE_EXT.
 const MEDIA_EXT = new Set([
   ".mp4",".m4v",".mkv",".webm",".mov",".avi",".ogv",".wmv",".flv",".ts",
-  ".mpg",".mpeg",".3gp",".mp3",".flac",".wav",".ogg",".oga",".m4a",
-  ".aac",".opus",".wma",".weba"
+  ".mpg",".mpeg",".3gp",".m2ts",".mts",".vob",".mxf",".divx",".asf",".f4v",
+  ".mpe",".mpv",".m2v",".3g2",".qt",
+  ".mp3",".flac",".wav",".ogg",".oga",".m4a",".aac",".opus",".wma",".weba",
+  ".aiff",".aif",".ape",".mka",".ac3",".dts",".amr",".au",".ra",".ram",
+  ".mid",".midi",
+  // RealMedia — decoded via the bundled ffmpeg fallback.
+  ".rm",".rmvb"
 ]);
 
 // Without an explicit AppUserModelID Windows groups the taskbar button under
@@ -85,6 +92,25 @@ ipcMain.handle("list-media-folder", (event, target) => {
       .map((e) => pathToFileURL(path.join(p, e.name)).href);
   } catch {
     return [];
+  }
+});
+
+// Legacy-format fallback: decode/remux with the bundled ffmpeg so containers
+// Chromium can't play (rm/rmvb, DivX AVI, FLV, WMV…) still work.
+ipcMain.handle("probe-file", (event, target) => ffmpeg.probe(target));
+ipcMain.handle("transcode-file", (event, target) => ffmpeg.transcode(target));
+ipcMain.handle("cleanup-file", (event, target) => {
+  ffmpeg.cleanup(target);
+  return true;
+});
+
+// Remove temporary transcoded files when the app closes.
+app.on("before-quit", () => {
+  try {
+    const dir = path.join(require("os").tmpdir(), "mo-player-media");
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch {
+    /* ignore */
   }
 });
 

@@ -20,6 +20,12 @@ export interface PlaylistItem {
   height?: number;
   /** absolute path (desktop only) so a saved playlist can reopen local files */
   path?: string;
+  /**
+   * Desktop fallback URL for legacy containers (rm/rmvb, DivX AVI, FLV…) that
+   * Chromium cannot decode: the shell decodes them with the bundled ffmpeg to a
+   * temporary MP4. Never persisted — it dies with the temp file.
+   */
+  fallbackUrl?: string;
 }
 
 export interface SubCue {

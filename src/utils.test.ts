@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { formatKey, getEventKeyString } from "./keymap";
-import { activeCueText, clamp, dirOfPath, fmtSize, fmtTime, isValidPlaylist, naturalSort, parseSubtitles, pathToFileUrl, sameUrl, shouldStayOnTop } from "./utils";
+import {
+  ACCEPT_ALL,
+  activeCueText,
+  clamp,
+  dirOfPath,
+  fmtSize,
+  fmtTime,
+  isAudioName,
+  isMediaFile,
+  isRareName,
+  isValidPlaylist,
+  naturalSort,
+  parseSubtitles,
+  pathToFileUrl,
+  sameUrl,
+  shouldStayOnTop,
+} from "./utils";
+
+/** Minimal File stand-in — the helpers only read name/type. */
+const fakeFile = (name: string, type = "") => ({ name, type }) as File;
 
 describe("fmtTime", () => {
   it("formats mm:ss and hh:mm:ss", () => {
@@ -160,5 +179,33 @@ describe("keymap", () => {
   it("builds the internal key string", () => {
     const ev = { code: "KeyO", ctrlKey: true, shiftKey: false, altKey: false, metaKey: false } as KeyboardEvent;
     expect(getEventKeyString(ev)).toBe("ctrl+KeyO");
+  });
+});
+
+describe("format support", () => {
+  it("accepts modern and legacy containers", () => {
+    for (const n of ["a.mp4", "a.mkv", "a.webm", "a.mov", "a.avi", "a.flv", "a.wmv", "a.m2ts", "a.vob", "a.divx"]) {
+      expect(isMediaFile(fakeFile(n)), n).toBe(true);
+    }
+  });
+
+  it("accepts rare RealMedia and legacy audio", () => {
+    expect(isRareName("movie.rm")).toBe(true);
+    expect(isRareName("movie.rmvb")).toBe(true);
+    expect(isMediaFile(fakeFile("movie.rm"))).toBe(true);
+    expect(isMediaFile(fakeFile("old.ra"))).toBe(true);
+    expect(isMediaFile(fakeFile("cd.ape"))).toBe(true);
+    expect(isAudioName("soundtrack.ac3")).toBe(true);
+  });
+
+  it("rejects non-media files", () => {
+    expect(isMediaFile(fakeFile("notes.txt"))).toBe(false);
+    expect(isMediaFile(fakeFile("photo.jpg"))).toBe(false);
+  });
+
+  it("advertises the rare extensions in the picker filter", () => {
+    expect(ACCEPT_ALL).toContain(".rm");
+    expect(ACCEPT_ALL).toContain(".rmvb");
+    expect(ACCEPT_ALL).toContain(".ape");
   });
 });

@@ -3,6 +3,7 @@ import { AlertTriangle, Loader2, Play, SkipForward, Upload } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type InputHTMLAttributes } from "react";
 import { attachAudio, resumeAudio, setEq, setPreamp } from "./audio";
 import { ControlBar } from "./components/ControlBar";
+import { AudioHero } from "./components/AudioHero";
 import { HelpDialog, InfoDialog, UrlDialog } from "./components/Dialogs";
 import { IdleScreen } from "./components/IdleScreen";
 import { PopupMenu } from "./components/PopupMenu";
@@ -146,6 +147,8 @@ export default function App() {
   const barHover = useRef(false);
   const probed = useRef<Set<string>>(new Set());
   const probing = useRef(false);
+  /** items already sent to the ffmpeg fallback, so we never loop on one file */
+  const transcodeTried = useRef<Set<string>>(new Set());
   const [isDesktop] = useState(() => !!(window as any).moPlayer);
 
   const current = useMemo(() => playlist.find((i) => i.id === currentId) ?? null, [playlist, currentId]);
@@ -176,6 +179,7 @@ export default function App() {
   };
 
   const closeMedia = () => {
+    (window as any).moPlayer?.cleanup?.(current?.fallbackUrl);
     setCurrentId(null);
     setBuffering(false);
     resetMediaState();
@@ -343,6 +347,7 @@ export default function App() {
       else closeMedia();
     }
     revokeLater([playlist[idx]]);
+    (window as any).moPlayer?.cleanup?.(playlist[idx].fallbackUrl);
     setPlaylist((p) => p.filter((i) => i.id !== id));
   };
 
@@ -626,7 +631,9 @@ export default function App() {
       for (const i of p) {
         if (i.source === "file" && i.path) {
           changed = true;
-          next.push({ ...i, url: pathToFileUrl(i.path), source: "url" });
+          // Drop the stale temp-file fallback: it dies with the session and the
+          // item is re-decoded on demand if it really needs the ffmpeg path.
+          next.push({ ...i, url: pathToFileUrl(i.path), source: "url", fallbackUrl: undefined });
         } else if (i.source === "file" && !i.path && /^blob:/.test(i.url)) {
           changed = true; // dead session blob — cannot be reopened
         } else {
@@ -962,10 +969,40 @@ export default function App() {
     }
   };
 
-  const onVideoError = () => {
+  const onVideoError = async () => {
     if (!current) return;
-    if (current.source === "url" && !fallbackIds.has(current.id)) {
-      setFallbackIds((s) => new Set(s).add(current.id));
+    const id = current.id;
+    const mo = (window as any).moPlayer;
+
+    // Legacy/rare container Chromium cannot decode (rm/rmvb, DivX-era AVI, FLV,
+    // WMV…): ask the desktop shell to decode it with the bundled ffmpeg into a
+    // temporary MP4, then play that. Normal files never take this path, so
+    // quality/smoothness/speed are unchanged for them.
+    if (mo?.transcode && (current.path || current.source === "file") && !transcodeTried.current.has(id)) {
+      transcodeTried.current.add(id);
+      setBuffering(true);
+      showOsd(t("osd_converting"));
+      try {
+        const res = await mo.transcode(current.path || current.url);
+        if (res && res.ok && res.url) {
+          setPlaylist((p) =>
+            p.map((i) =>
+              i.id === id
+                ? { ...i, fallbackUrl: res.url, kind: res.hasVideo === false ? "audio" : i.kind }
+                : i,
+            ),
+          );
+          setFallbackIds((s) => new Set(s).add(id));
+          return;
+        }
+      } catch {
+        /* fall through to the error state */
+      }
+      setBuffering(false);
+    }
+
+    if (current.source === "url" && !fallbackIds.has(id)) {
+      setFallbackIds((s) => new Set(s).add(id));
       return;
     }
     setError(true);
@@ -1105,7 +1142,7 @@ export default function App() {
                   <video
                     key={`${current.id}${usesFallback ? "-f" : ""}`}
                     ref={setVideo}
-                    src={current.url}
+                    src={current.fallbackUrl || current.url}
                     autoPlay
                     playsInline
                     crossOrigin={current.source === "url" && current.url.startsWith("http") && !usesFallback ? "anonymous" : undefined}
@@ -1139,6 +1176,11 @@ export default function App() {
             )}
 
 
+
+            {/* audio has no picture — show a live "now playing" visual instead of a black screen */}
+            {current && current.kind === "audio" && (
+              <AudioHero name={current.name} playing={playing && !buffering} />
+            )}
 
             <SubtitleOverlay video={videoEl} cues={cues} style={sub} />
 

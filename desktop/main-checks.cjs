@@ -82,3 +82,17 @@ test("desktop shell: always-on-top, restore and folder listing", async () => {
   assert.ok(urls.some((u) => u.endsWith("episode%2010.mkv")));
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("ffmpeg bridge: path conversion and graceful degradation", async () => {
+  const ff = require("./ffmpeg.cjs");
+  // file:// URLs (including Windows drive letters) must become real paths.
+  assert.ok(/C:[\\/]Videos[\\/]a\.rm$/.test(ff._toPath("file:///C:/Videos/a.rm")));
+  assert.equal(ff._toPath("/tmp/x.mp4"), "/tmp/x.mp4");
+  assert.equal(ff._toPath(""), "");
+  // No binary bundled (dev checkout) → calls fail gracefully, never throw.
+  assert.equal(typeof ff.haveFfmpeg(), "boolean");
+  const p = await ff.probe("file:///C:/nope.rm");
+  assert.equal(p.ok, false);
+  const t = await ff.transcode("file:///C:/nope.rm");
+  assert.equal(t.ok, false);
+});

@@ -1,7 +1,7 @@
 {
   "name": "mo-player-desktop",
   "productName": "MO-PLAYER",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "MO-PLAYER — Media player",
   "main": "main.cjs",
   "scripts": {
@@ -24,16 +24,24 @@
     "files": [
       "main.cjs",
       "preload.cjs",
+      "ffmpeg.cjs",
       "dist/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/ffmpeg",
+        "to": "ffmpeg",
+        "filter": ["**/*"]
+      }
     ],
     "fileAssociations": [
       {
-        "ext": ["mp4", "m4v", "webm", "mkv", "mov", "ogv", "avi", "wmv", "flv", "ts", "mpg", "mpeg", "3gp"],
+        "ext": ["mp4", "m4v", "webm", "mkv", "mov", "ogv", "avi", "wmv", "flv", "ts", "mpg", "mpeg", "3gp", "m2ts", "mts", "vob", "divx", "asf", "f4v", "rm", "rmvb"],
         "name": "MO-PLAYER Video",
         "description": "Video file"
       },
       {
-        "ext": ["mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "weba"],
+        "ext": ["mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "weba", "aiff", "aif", "ape", "mka", "ac3", "dts", "amr", "au", "ra", "ram", "mid", "midi"],
         "name": "MO-PLAYER Audio",
         "description": "Audio file"
       }
