@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatKey, getEventKeyString } from "./keymap";
-import { activeCueText, clamp, dirOfPath, fmtSize, fmtTime, isValidPlaylist, naturalSort, parseSubtitles, pathToFileUrl, shouldStayOnTop } from "./utils";
+import { activeCueText, clamp, dirOfPath, fmtSize, fmtTime, isValidPlaylist, naturalSort, parseSubtitles, pathToFileUrl, sameUrl, shouldStayOnTop } from "./utils";
 
 describe("fmtTime", () => {
   it("formats mm:ss and hh:mm:ss", () => {
@@ -109,6 +109,17 @@ describe("pathToFileUrl / dirOfPath", () => {
   it("returns the directory part", () => {
     expect(dirOfPath("C:\\Videos\\a.mp4")).toBe("C:\\Videos");
     expect(dirOfPath("/home/user/a.mp4")).toBe("/home/user");
+  });
+});
+
+describe("sameUrl", () => {
+  it("matches a picked file with its folder-listing URL", () => {
+    expect(sameUrl("file:///C:/Videos/episode%203.mp4", "file:///c:/videos/episode%203.mp4")).toBe(true);
+    expect(sameUrl("C:\\Videos\\a.mp4", "c:/videos/a.mp4")).toBe(true);
+  });
+
+  it("rejects different files", () => {
+    expect(sameUrl("file:///C:/a.mp4", "file:///C:/b.mp4")).toBe(false);
   });
 });
 

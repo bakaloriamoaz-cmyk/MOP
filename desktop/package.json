@@ -1,7 +1,7 @@
 {
   "name": "mo-player-desktop",
   "productName": "MO-PLAYER",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "MO-PLAYER — Media player",
   "main": "main.cjs",
   "scripts": {

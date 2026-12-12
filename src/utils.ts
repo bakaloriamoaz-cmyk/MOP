@@ -16,6 +16,10 @@ export const pathToFileUrl = (p: string) => {
   return "file:///" + enc.join("/");
 };
 
+/** Same location, tolerant of slashes/case (file:// URLs from main). */
+export const sameUrl = (a: string, b: string) =>
+  a.replace(/\\/g, "/").toLowerCase() === b.replace(/\\/g, "/").toLowerCase();
+
 /** Guard for the saved playlist in localStorage. */
 export const isValidPlaylist = (v: unknown): boolean =>
   Array.isArray(v) &&

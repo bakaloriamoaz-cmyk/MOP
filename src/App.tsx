@@ -46,6 +46,7 @@ import {
   naturalSort,
   parseSubtitles,
   pathToFileUrl,
+  sameUrl,
   posKey,
   readTextFile,
   shouldStayOnTop,
@@ -216,6 +217,10 @@ export default function App() {
     return { id: uid(), key: url, name, url, kind: isAudioName(name) ? "audio" : "video", source: "url" };
   };
 
+  /** Index of the file the user actually picked, so playback starts there. */
+  const indexOfUrl = (items: PlaylistItem[], target: string) =>
+    items.findIndex((i) => sameUrl(i.url, target));
+
   /** Folder URLs in natural (name) order — "حسب الترتيب في الفولدر أو ترتيب أنت تحبه". */
   const folderItems = (urls: string[]) =>
     urls
@@ -245,12 +250,20 @@ export default function App() {
     });
 
     // Desktop: opening one file queues the rest of its folder (natural order),
-    // so the playlist runs through the folder like a series.
+    // so the playlist runs through the folder like a series — but playback
+    // starts on the file the user actually picked, not the first one.
     const mo = (window as any).moPlayer;
+    let startId: string | null = null;
     if (items.length === 1 && items[0].path && mo?.listFolder) {
+      const pickedPath = items[0].path;
       try {
-        const urls: string[] = await mo.listFolder(items[0].path!);
-        if (urls.length) items = folderItems(urls);
+        const urls: string[] = await mo.listFolder(pickedPath);
+        const listed = folderItems(urls);
+        const at = indexOfUrl(listed, pathToFileUrl(pickedPath));
+        if (urls.length && at >= 0) {
+          items = listed;
+          startId = listed[at].id;
+        }
       } catch {
         /* fall back to the single file */
       }
@@ -263,12 +276,13 @@ export default function App() {
       } else {
         setPlaylist((p) => [...p, ...items]);
       }
+      const first = startId ?? items[0].id;
       if (o.play ?? (o.replace || currentId === null)) {
         if (o.replace) {
           resetMediaState();
           setBuffering(true);
-          setCurrentId(items[0].id);
-        } else selectItem(items[0].id);
+          setCurrentId(first);
+        } else selectItem(first);
       } else showOsd(t("osd_added"));
     }
     if (subs.length) await loadSubtitle(subs[0]);
@@ -291,13 +305,14 @@ export default function App() {
     if (mo?.listFolder && localTarget) {
       try {
         const urls: string[] = await mo.listFolder(localTarget);
-        if (urls.length) {
-          const items = folderItems(urls);
+        const listed = folderItems(urls);
+        const at = indexOfUrl(listed, url);
+        if (urls.length && at >= 0) {
           revokeLater(playlist);
-          setPlaylist(items);
+          setPlaylist(listed);
           resetMediaState();
           setBuffering(true);
-          setCurrentId(items[0].id);
+          setCurrentId(listed[at].id);
           setDialog(null);
           return;
         }
