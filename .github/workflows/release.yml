@@ -29,6 +29,15 @@ jobs:
           node-version: 22
           cache: npm
 
+      # The release tag follows the app version unless overridden via the
+      # workflow input — so a plain push always publishes the right version.
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+
       - name: Build web bundle
         run: |
           npm ci
@@ -69,7 +78,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.inputs.tag || 'v1.2.1' }}
+          TAG: ${{ github.event.inputs.tag || steps.ver.outputs.tag }}
           NOTES: ${{ github.event.inputs.notes || 'إصلاحات وتحسينات.' }}
         run: |
           gh release create "$TAG" --title "$TAG" --notes "$NOTES" --target "$GITHUB_SHA" || true
